@@ -1,0 +1,10 @@
+﻿@page "/notifications"
+@namespace CEMS.web.Components.Pages.Notifications
+@using CEMS.web.Components.Notifications
+@using Microsoft.AspNetCore.Authorization
+@attribute [Authorize(Roles = "User")]
+@rendermode InteractiveServer
+
+<PageTitle>Notifications — CEMS</PageTitle>
+
+<NotificationsPanel />

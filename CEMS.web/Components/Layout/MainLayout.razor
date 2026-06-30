@@ -1,0 +1,36 @@
+﻿@namespace CEMS.web.Components.Layout
+@using Microsoft.AspNetCore.Components.Authorization
+@inherits LayoutComponentBase
+@rendermode InteractiveServer
+
+<AuthorizeView Roles="Admin">
+    <Authorized>
+        <AdminNavMenu />
+    </Authorized>
+</AuthorizeView>
+
+<AuthorizeView Roles="User">
+    <Authorized>
+        <UserNavMenu />
+    </Authorized>
+</AuthorizeView>
+
+<AuthorizeView>
+    <NotAuthorized>
+        <nav class="navbar navbar-expand-lg navbar-dark cems-nav mb-4">
+            <div class="container">
+                <a class="navbar-brand" href="/">CEMS</a>
+                <div class="ms-auto d-flex gap-2">
+                    <a href="/Account/Login" class="btn btn-outline-light btn-sm">Log in</a>
+                    <a href="/Account/Register" class="btn btn-brass btn-sm">Register</a>
+                </div>
+            </div>
+        </nav>
+    </NotAuthorized>
+</AuthorizeView>
+
+<div class="container">
+    <main>
+        @Body
+    </main>
+</div>

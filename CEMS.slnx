@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="CEMS.Tests/CEMS.Tests.csproj" Id="4ab9aa8e-e3ee-4ad0-b229-35a464129c51" />
+  <Project Path="CEMS.web/CEMS.web.csproj" />
+</Solution>

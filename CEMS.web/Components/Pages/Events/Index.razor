@@ -1,0 +1,10 @@
+﻿@page "/events"
+@namespace CEMS.web.Components.Pages.Events
+@using CEMS.web.Components.Events
+@using Microsoft.AspNetCore.Authorization
+@attribute [Authorize]
+@rendermode InteractiveServer
+
+<PageTitle>Browse Events — CEMS</PageTitle>
+
+<EventList />

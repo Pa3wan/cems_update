@@ -1,0 +1,99 @@
+﻿@namespace CEMS.web.Components.Admin.Participants
+@using CEMS.Web.Models.Domain
+@using CEMS.Web.Data.Repositories.Interfaces
+@using CEMS.web.Components.Shared
+@inject IParticipantRepository ParticipantRepository
+@rendermode InteractiveServer
+
+<div class="admin-toolbar">
+    <h4>Participants <span class="count-pill">@(_participants?.Count ?? 0)</span></h4>
+</div>
+
+<ErrorAlert Message="@_errorMessage" OnDismiss="@(() => _errorMessage = null)" />
+
+@if (_participants is null)
+{
+    <p class="text-muted"><em>Loading...</em></p>
+}
+else if (!_participants.Any())
+{
+    <div class="empty-state">No participants have registered yet.</div>
+}
+else
+{
+    <div class="data-card">
+        <table class="table mb-0">
+            <thead>
+                <tr>
+                    <th>Full Name</th>
+                    <th>Email</th>
+                    <th>Phone</th>
+                    <th>Joined</th>
+                    <th style="width:60px;"></th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var participant in _participants)
+                {
+                    <tr>
+                        <td><strong>@participant.FullName</strong></td>
+                        <td>@participant.Email</td>
+                        <td>@participant.PhoneNumber</td>
+                        <td class="text-muted">@participant.CreatedAt.ToString("dd MMM yyyy")</td>
+                        <td>
+                            <button class="icon-btn icon-btn--danger" title="Delete" @onclick="() => AskDelete(participant)">
+                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18" /><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" /><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" /></svg>
+                            </button>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+
+<ConfirmDialog Visible="_showConfirm"
+               Message="@($"Delete participant '{_participantToDelete?.FullName}'? This cannot be undone.")"
+               OnConfirm="DeleteConfirmed"
+               OnCancel="@(() => _showConfirm = false)" />
+
+@code {
+    private List<Participant>? _participants;
+    private bool _showConfirm;
+    private string? _errorMessage;
+    private Participant? _participantToDelete;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadParticipants();
+    }
+
+    private async Task LoadParticipants()
+    {
+        _participants = await ParticipantRepository.GetAllAsync();
+    }
+
+    private void AskDelete(Participant participant)
+    {
+        _participantToDelete = participant;
+        _showConfirm = true;
+    }
+
+    private async Task DeleteConfirmed()
+    {
+        try
+        {
+            if (_participantToDelete is not null)
+                await ParticipantRepository.DeleteAsync(_participantToDelete.Id);
+
+            _showConfirm = false;
+            _participantToDelete = null;
+            await LoadParticipants();
+        }
+        catch (Exception ex)
+        {
+            _showConfirm = false;
+            _errorMessage = $"Error deleting participant: {ex.Message}";
+        }
+    }
+}

@@ -1,0 +1,10 @@
+﻿@page "/my-registrations"
+@namespace CEMS.web.Components.Pages.Registrations
+@using CEMS.web.Components.Registrations
+@using Microsoft.AspNetCore.Authorization
+@attribute [Authorize(Roles = "User")]
+@rendermode InteractiveServer
+
+<PageTitle>My Registrations — CEMS</PageTitle>
+
+<MyRegistrations />

@@ -1,0 +1,102 @@
+﻿@namespace CEMS.web.Components.Events
+@using CEMS.Web.Models.Domain
+@using CEMS.Web.Models.ViewModels
+@using CEMS.Web.Data.Repositories.Interfaces
+@inject IVenueRepository VenueRepository
+@inject IActivityRepository ActivityRepository
+@rendermode InteractiveServer
+
+<div class="card p-3 mb-4">
+    <h6 class="mb-3">Filter Events</h6>
+    <div class="row g-2">
+        <div class="col-md-3">
+            <label class="form-label">Keyword</label>
+            <input type="text" class="form-control" placeholder="Search..."
+                   value="@_filter.Keyword"
+                   @onchange="OnKeywordChanged" />
+        </div>
+
+        <div class="col-md-3">
+            <label class="form-label">Date From</label>
+            <input type="date" class="form-control"
+                   value="@(_filter.DateFrom.HasValue ? _filter.DateFrom.Value.ToString("yyyy-MM-dd") : "")"
+                   @onchange="OnDateFromChanged" />
+        </div>
+
+        <div class="col-md-3">
+            <label class="form-label">Venue</label>
+            <select class="form-select" @onchange="OnVenueChanged">
+                <option value="">All Venues</option>
+                @foreach (var venue in _venues)
+                {
+                    <option value="@venue.Id">@venue.Name</option>
+                }
+            </select>
+        </div>
+
+        <div class="col-md-3">
+            <label class="form-label">Activity</label>
+            <select class="form-select" @onchange="OnActivityChanged">
+                <option value="">All Activities</option>
+                @foreach (var activity in _activities)
+                {
+                    <option value="@activity.Id">@activity.Name</option>
+                }
+            </select>
+        </div>
+    </div>
+
+    <div class="mt-2">
+        <button class="btn btn-sm btn-outline-secondary" @onclick="ClearFilter">Clear Filters</button>
+    </div>
+</div>
+
+@code {
+    [Parameter] public EventCallback<EventFilterViewModel> OnFilterChanged { get; set; }
+
+    private EventFilterViewModel _filter = new();
+    private List<Venue> _venues = new();
+    private List<Activity> _activities = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        _venues = await VenueRepository.GetAllAsync();
+        _activities = await ActivityRepository.GetAllAsync();
+    }
+
+    private async Task OnKeywordChanged(ChangeEventArgs e)
+    {
+        _filter.Keyword = e.Value?.ToString();
+        await OnFilterChanged.InvokeAsync(_filter);
+    }
+
+    private async Task OnDateFromChanged(ChangeEventArgs e)
+    {
+        _filter.DateFrom = string.IsNullOrEmpty(e.Value?.ToString())
+            ? null
+            : DateTime.Parse(e.Value!.ToString()!);
+        await OnFilterChanged.InvokeAsync(_filter);
+    }
+
+    private async Task OnVenueChanged(ChangeEventArgs e)
+    {
+        _filter.VenueId = string.IsNullOrEmpty(e.Value?.ToString())
+            ? null
+            : int.Parse(e.Value!.ToString()!);
+        await OnFilterChanged.InvokeAsync(_filter);
+    }
+
+    private async Task OnActivityChanged(ChangeEventArgs e)
+    {
+        _filter.ActivityId = string.IsNullOrEmpty(e.Value?.ToString())
+            ? null
+            : int.Parse(e.Value!.ToString()!);
+        await OnFilterChanged.InvokeAsync(_filter);
+    }
+
+    private async Task ClearFilter()
+    {
+        _filter = new EventFilterViewModel();
+        await OnFilterChanged.InvokeAsync(_filter);
+    }
+}

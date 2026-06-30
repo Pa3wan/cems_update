@@ -1,0 +1,84 @@
+﻿@namespace CEMS.web.Components.Events
+@using CEMS.Web.Models.Domain
+@using CEMS.Web.Models.Domain.Enums
+@using CEMS.Web.Models.ViewModels
+@using CEMS.Web.Services.Interfaces
+@using CEMS.Web.Exceptions
+@inject IRegistrationService RegistrationService
+@rendermode InteractiveServer
+
+@if (_registered)
+{
+    <span class="badge bg-success fs-6">Registered</span>
+}
+else if (_waitlisted)
+{
+    <span class="badge bg-warning text-dark fs-6">Waitlisted</span>
+}
+else if (!_canRegister)
+{
+    <span class="badge bg-danger fs-6">Full</span>
+}
+else
+{
+    <button class="btn btn-primary" @onclick="Register" disabled="@_loading">
+        @(_loading ? "Registering..." : "Register")
+    </button>
+}
+
+@if (!string.IsNullOrEmpty(_errorMessage))
+{
+    <div class="alert alert-danger mt-2">@_errorMessage</div>
+}
+
+@code {
+    [Parameter, EditorRequired] public int EventId { get; set; }
+    [Parameter, EditorRequired] public int ParticipantId { get; set; }
+    [Parameter] public int ConfirmedCount { get; set; }
+    [Parameter] public int Capacity { get; set; }
+    [Parameter] public bool AllowWaitlist { get; set; }
+    [Parameter] public int WaitlistCapacity { get; set; }
+    [Parameter] public int WaitlistedCount { get; set; }
+    [Parameter] public RegistrationViewModel? ExistingRegistration { get; set; }
+    [Parameter] public EventCallback OnRegistrationChanged { get; set; }
+
+    private bool _loading;
+    private string? _errorMessage;
+
+    private bool _registered => ExistingRegistration?.Status == RegistrationStatus.Confirmed;
+    private bool _waitlisted => ExistingRegistration?.Status == RegistrationStatus.Waitlisted;
+    private bool _canRegister => ConfirmedCount < Capacity ||
+                                 (AllowWaitlist && WaitlistedCount < WaitlistCapacity);
+
+    private async Task Register()
+    {
+        _loading = true;
+        _errorMessage = null;
+
+        try
+        {
+            await RegistrationService.RegisterAsync(ParticipantId, EventId);
+            await OnRegistrationChanged.InvokeAsync();
+        }
+        catch (DuplicateRegistrationException)
+        {
+            _errorMessage = "You are already registered or waitlisted for this event.";
+        }
+        catch (EventFullException)
+        {
+            _errorMessage = "This event is full and does not allow waitlisting.";
+        }
+        catch (WaitlistFullException)
+        {
+            _errorMessage = "This event is full and the waitlist is also full.";
+        }
+        catch (Exception ex)
+        {
+            _errorMessage = $"Registration failed: {ex.Message}";
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+}

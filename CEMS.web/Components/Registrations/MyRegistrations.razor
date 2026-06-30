@@ -1,0 +1,90 @@
+﻿@namespace CEMS.web.Components.Registrations
+@using System.Security.Claims
+@using CEMS.Web.Models.Domain.Enums
+@using CEMS.Web.Models.ViewModels
+@using CEMS.Web.Services.Interfaces
+@using CEMS.Web.Mappers
+@using Microsoft.AspNetCore.Components.Authorization
+@inject IRegistrationService RegistrationService
+@inject AuthenticationStateProvider AuthenticationStateProvider
+@rendermode InteractiveServer
+
+<h2 class="section-heading">My Registrations</h2>
+
+@if (_isLoading)
+{
+    <p class="text-muted"><em>Loading your registrations...</em></p>
+}
+else if (_registrations.Count == 0)
+{
+    <div class="empty-state">You have no registrations yet. <a href="/events">Browse events</a> to get started.</div>
+}
+else
+{
+    @foreach (var reg in _registrations)
+    {
+        <div class="registration-card">
+            <div>
+                <div class="registration-card__title">@reg.EventName</div>
+                <div class="registration-card__meta">@reg.EventDate.ToString("dd MMM yyyy") &middot; Registered @reg.RegisteredAt.ToString("dd MMM yyyy")</div>
+            </div>
+            <div class="d-flex align-items-center gap-3">
+                @{
+                    var (cls, text) = reg.Status switch
+                    {
+                        RegistrationStatus.Confirmed => ("status-pill--confirmed", "Confirmed"),
+                        RegistrationStatus.Waitlisted => ("status-pill--waitlisted", "Waitlisted"),
+                        RegistrationStatus.Cancelled => ("status-pill--cancelled", "Cancelled"),
+                        _ => ("", reg.Status.ToString())
+                    };
+                }
+                <span class="status-pill @cls">@text</span>
+
+                @if (reg.Status == RegistrationStatus.Confirmed || reg.Status == RegistrationStatus.Waitlisted)
+                {
+                    <button class="btn btn-sm btn-outline-danger" @onclick="() => Cancel(reg.Id)" disabled="@_cancelling">Cancel</button>
+                }
+            </div>
+        </div>
+    }
+}
+
+@code {
+    private List<RegistrationViewModel> _registrations = new();
+    private bool _isLoading = true;
+    private bool _cancelling;
+    private int? _participantId;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var authState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
+        var user = authState.User;
+        if (user.Identity?.IsAuthenticated == true)
+        {
+            var idClaim = user.FindFirst(ClaimTypes.NameIdentifier);
+            if (idClaim != null && int.TryParse(idClaim.Value, out var id))
+                _participantId = id;
+        }
+
+        await LoadData();
+    }
+
+    private async Task LoadData()
+    {
+        _isLoading = true;
+        if (_participantId.HasValue)
+        {
+            var domainRegs = await RegistrationService.GetByParticipantIdAsync(_participantId.Value);
+            _registrations = domainRegs.Select(RegistrationMapper.ToViewModel).ToList();
+        }
+        _isLoading = false;
+    }
+
+    private async Task Cancel(int registrationId)
+    {
+        _cancelling = true;
+        await RegistrationService.CancelAsync(registrationId);
+        await LoadData();
+        _cancelling = false;
+    }
+}

@@ -1,0 +1,129 @@
+﻿@namespace CEMS.web.Components.Events
+@using CEMS.Web.Models.Domain
+@using CEMS.Web.Models.Domain.Enums
+@using CEMS.Web.Models.ViewModels
+@using CEMS.Web.Services.Interfaces
+@using Microsoft.AspNetCore.WebUtilities
+@inject IEventService EventService
+@inject NavigationManager NavigationManager
+@rendermode InteractiveServer
+
+<h2 class="section-heading">Browse Events</h2>
+
+<div class="search-filter-bar mb-3">
+    <input type="text" class="form-control quick-search" placeholder="Search events..."
+           @bind="_keywordSearch" @bind:event="oninput" @onkeyup="HandleSearchKeyUp" />
+    <button class="filter-icon-btn @(_showFilters ? "active" : "")" @onclick="ToggleFilters" title="Filters" type="button">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M4 6h16M7 12h10M10 18h4" stroke-linecap="round" />
+        </svg>
+    </button>
+</div>
+
+@if (_showFilters)
+{
+    <div class="filter-panel-wrapper mb-3">
+        <EventFilter OnFilterChanged="HandleFilterChanged" />
+    </div>
+}
+
+@if (_isLoading)
+{
+    <p class="text-muted"><em>Loading events...</em></p>
+}
+else if (_events.Count == 0)
+{
+    <div class="empty-state">No events found matching your criteria.</div>
+}
+else
+{
+    <div class="row g-4">
+        @foreach (var ev in _events)
+        {
+            var confirmedCount = ev.Registrations.Count(r => r.Status == RegistrationStatus.Confirmed);
+            var pct = ev.Capacity > 0 ? (int)(100.0 * confirmedCount / ev.Capacity) : 0;
+            var isFull = confirmedCount >= ev.Capacity;
+            var cardClass = isFull ? "event-card--full" : (pct >= 70 ? "event-card--filling" : "");
+            var fillClass = isFull ? "capacity-bar__fill--full" : (pct >= 70 ? "capacity-bar__fill--filling" : "capacity-bar__fill--ok");
+
+            <div class="col-md-6 col-lg-4">
+                <div class="event-card @cardClass">
+                    <div class="event-card__date">@ev.EventDate.ToString("ddd dd MMM yyyy")</div>
+                    <div class="event-card__title">@ev.Name</div>
+                    <div class="event-card__meta">@ev.StartTime.ToString(@"hh\:mm") &ndash; @ev.EndTime.ToString(@"hh\:mm")</div>
+                    <div class="event-card__meta">@GetVenueNames(ev)</div>
+
+                    <div class="event-card__footer">
+                        <div class="capacity-bar"><div class="capacity-bar__fill @fillClass" style="width:@(Math.Min(pct, 100))%"></div></div>
+                        <div class="event-card__meta mb-2">@confirmedCount/@ev.Capacity seats filled</div>
+                        <a class="btn btn-primary btn-sm w-100" href="@($"/events/{ev.Id}")">View Details</a>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+}
+
+@code {
+    private List<Event> _events = new();
+    private bool _isLoading = true;
+    private bool _showFilters = false;
+    private string _keywordSearch = string.Empty;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var uri = new Uri(NavigationManager.Uri);
+        var queryParams = QueryHelpers.ParseQuery(uri.Query);
+
+        if (queryParams.TryGetValue("q", out var qVal) && !string.IsNullOrWhiteSpace(qVal))
+        {
+            _keywordSearch = qVal!;
+            _events = await EventService.SearchEventsAsync(_keywordSearch);
+        }
+        else
+        {
+            _events = await EventService.FilterEventsAsync(new EventFilterViewModel());
+        }
+
+        _isLoading = false;
+    }
+
+    private async Task HandleSearchKeyUp(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter")
+        {
+            _isLoading = true;
+            _events = string.IsNullOrWhiteSpace(_keywordSearch)
+                ? await EventService.FilterEventsAsync(new EventFilterViewModel())
+                : await EventService.SearchEventsAsync(_keywordSearch);
+            _isLoading = false;
+        }
+    }
+
+    private void ToggleFilters() => _showFilters = !_showFilters;
+
+    private async Task HandleFilterChanged(EventFilterViewModel filter)
+    {
+        _isLoading = true;
+
+        var hasKeyword = !string.IsNullOrWhiteSpace(filter.Keyword);
+        var hasDate = filter.DateFrom.HasValue;
+        var hasVenue = filter.VenueId.HasValue;
+        var hasActivity = filter.ActivityId.HasValue;
+
+        if (hasKeyword && !hasDate && !hasVenue && !hasActivity)
+            _events = await EventService.SearchEventsAsync(filter.Keyword!);
+        else if (hasDate && !hasKeyword && !hasVenue && !hasActivity)
+            _events = await EventService.SearchEventsAsync(filter.DateFrom!.Value);
+        else
+            _events = await EventService.FilterEventsAsync(filter);
+
+        _isLoading = false;
+    }
+
+    private string GetVenueNames(Event ev)
+    {
+        var names = ev.EventVenues.Where(v => v.Venue is not null).Select(v => v.Venue!.Name).ToList();
+        return names.Count > 0 ? string.Join(", ", names) : "Venue TBA";
+    }
+}

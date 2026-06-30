@@ -1,0 +1,152 @@
+﻿@namespace CEMS.web.Components.Events
+@using System.Security.Claims
+@using CEMS.Web.Models.Domain.Enums
+@using CEMS.Web.Models.ViewModels
+@using CEMS.Web.Services.Interfaces
+@using Microsoft.AspNetCore.Components.Authorization
+@inject IEventDetailsFacade EventDetailsFacade
+@inject IBrowseHistoryService BrowseHistoryService
+@inject AuthenticationStateProvider AuthenticationStateProvider
+@inject NavigationManager NavigationManager
+@rendermode InteractiveServer
+
+@if (_isLoading)
+{
+    <p><em>Loading event details...</em></p>
+}
+else if (_details is null)
+{
+    <div class="alert alert-danger">Event not found.</div>
+}
+else
+{
+    @if (BrowseHistoryService.CanGoBack)
+    {
+        <button class="btn btn-link ps-0 mb-2" @onclick="GoBack">&larr; Back</button>
+    }
+
+    <div class="detail-hero">
+        @{
+            var isFull = _details.ConfirmedCount >= _details.Event.Capacity;
+            var isWaitlisted = _details.CurrentParticipantRegistration?.Status == RegistrationStatus.Waitlisted;
+            var isConfirmed = _details.CurrentParticipantRegistration?.Status == RegistrationStatus.Confirmed;
+            var (pillClass, pillText) = isConfirmed ? ("status-pill--confirmed", "You're confirmed")
+                : isWaitlisted ? ("status-pill--waitlisted", "You're waitlisted")
+                : isFull ? ("status-pill--full", "Full")
+                : ("status-pill--confirmed", "Seats open");
+        }
+        <span class="status-pill @pillClass">@pillText</span>
+        <div class="detail-hero__eyebrow">@_details.Event.EventDate.ToString("dddd dd MMMM yyyy")</div>
+        <h1>@_details.Event.Name</h1>
+        <div class="detail-hero__meta">@_details.Event.StartTime.ToString(@"hh\:mm") &ndash; @_details.Event.EndTime.ToString(@"hh\:mm")</div>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-lg-8">
+            <h5 class="section-heading">About this event</h5>
+            <p>@_details.Event.Description</p>
+
+            <h5 class="section-heading mt-4">Venue</h5>
+            @if (_details.Event.Venues.Count == 0)
+            {
+                <p class="text-muted"><em>TBA</em></p>
+            }
+            else
+            {
+                <div>
+                    @foreach (var venue in _details.Event.Venues)
+                    {
+                        <div class="venue-chip">
+                            <strong>@venue.Name</strong>
+                            <span>@venue.Address</span>
+                        </div>
+                    }
+                </div>
+            }
+
+            <h5 class="section-heading mt-4">Agenda</h5>
+            @if (_details.Event.Activities.Count == 0)
+            {
+                <p class="text-muted"><em>No activities scheduled yet.</em></p>
+            }
+            else
+            {
+                <div class="timeline">
+                    @foreach (var activity in _details.Event.Activities)
+                    {
+                        <div class="timeline__item">
+                            <div class="timeline__dot"></div>
+                            <div class="timeline__title">@activity.Name</div>
+                            <div class="timeline__type">@activity.Type</div>
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+
+        <div class="col-lg-4">
+            <div class="ticket-stub">
+                <div class="ticket-stub__eyebrow">Seats</div>
+                <div class="ticket-stub__title">@_details.ConfirmedCount / @_details.Event.Capacity confirmed</div>
+                @if (_details.Event.AllowWaitlist)
+                {
+                    <div class="ticket-stub__meta">@_details.WaitlistedCount / @_details.Event.WaitlistCapacity waitlisted</div>
+                }
+                <div class="ticket-stub__divider"></div>
+
+                @if (_participantId.HasValue)
+                {
+                    <EventRegisterButton EventId="@_details.Event.Id"
+                                         ParticipantId="@_participantId.Value"
+                                         ConfirmedCount="@_details.ConfirmedCount"
+                                         Capacity="@_details.Event.Capacity"
+                                         AllowWaitlist="@_details.Event.AllowWaitlist"
+                                         WaitlistCapacity="@_details.Event.WaitlistCapacity"
+                                         WaitlistedCount="@_details.WaitlistedCount"
+                                         ExistingRegistration="@_details.CurrentParticipantRegistration"
+                                         OnRegistrationChanged="ReloadDetails" />
+                }
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    [Parameter] public int Id { get; set; }
+
+    private EventDetailsViewModel? _details;
+    private bool _isLoading = true;
+    private int? _participantId;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var authState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
+        var user = authState.User;
+        if (user.Identity?.IsAuthenticated == true)
+        {
+            var idClaim = user.FindFirst(ClaimTypes.NameIdentifier);
+            if (idClaim != null && int.TryParse(idClaim.Value, out var id))
+                _participantId = id;
+        }
+
+        BrowseHistoryService.Push(Id);
+        await LoadDetails();
+    }
+
+    private async Task LoadDetails()
+    {
+        _isLoading = true;
+        _details = await EventDetailsFacade.GetEventDetailsAsync(Id, _participantId);
+        _isLoading = false;
+    }
+
+    private async Task ReloadDetails() => await LoadDetails();
+
+    private void GoBack()
+    {
+        BrowseHistoryService.Pop();
+        var previousEventId = BrowseHistoryService.Pop();
+        if (previousEventId.HasValue)
+            NavigationManager.NavigateTo($"/events/{previousEventId.Value}");
+    }
+}

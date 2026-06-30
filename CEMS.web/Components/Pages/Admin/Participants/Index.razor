@@ -1,0 +1,10 @@
+﻿@page "/admin/participants"
+@namespace CEMS.web.Components.Pages.Admin.Participants
+@using CEMS.web.Components.Admin.Participants
+@using Microsoft.AspNetCore.Authorization
+@attribute [Authorize(Roles = "Admin")]
+@rendermode InteractiveServer
+
+<PageTitle>Manage Participants — CEMS</PageTitle>
+
+<ParticipantList />

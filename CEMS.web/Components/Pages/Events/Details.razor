@@ -1,0 +1,14 @@
+﻿@page "/events/{Id:int}"
+@namespace CEMS.web.Components.Pages.Events
+@using CEMS.web.Components.Events
+@using Microsoft.AspNetCore.Authorization
+@attribute [Authorize]
+@rendermode InteractiveServer
+
+<PageTitle>Event Details — CEMS</PageTitle>
+
+<EventDetails Id="@Id" />
+
+@code {
+    [Parameter] public int Id { get; set; }
+}

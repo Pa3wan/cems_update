@@ -1,0 +1,278 @@
+﻿@namespace CEMS.web.Components.Admin.Events
+@using CEMS.Web.Models.Domain
+@using CEMS.Web.Models.ViewModels
+@using CEMS.Web.Services.Interfaces
+@using CEMS.Web.Data.Repositories.Interfaces
+@using CEMS.web.Components.Shared
+@inject IEventService EventService
+@using System.Security.Claims
+@using Microsoft.AspNetCore.Components.Authorization
+@inject AuthenticationStateProvider AuthenticationStateProvider
+@inject IVenueRepository VenueRepository
+@inject IActivityRepository ActivityRepository
+@inject NavigationManager Navigation
+@rendermode InteractiveServer
+
+<h4 class="mb-4">@(_isEdit ? "Edit Event" : "Create Event")</h4>
+
+<ErrorAlert Message="@_errorMessage" OnDismiss="@(() => _errorMessage = null)" />
+
+@if (_loading)
+{
+    <p class="text-muted"><em>Loading...</em></p>
+}
+else
+{
+    <EditForm Model="_vm" OnValidSubmit="Save">
+        <DataAnnotationsValidator />
+        <ValidationSummary class="text-danger mb-3" />
+
+        <div class="form-section">
+            <h6>Basic Info</h6>
+            <div class="mb-3">
+                <label class="form-label">Event Name</label>
+                <InputText @bind-Value="_vm.Name" class="form-control" />
+                <ValidationMessage For="@(() => _vm.Name)" />
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label">Description</label>
+                <InputTextArea @bind-Value="_vm.Description" class="form-control" rows="3" />
+                <ValidationMessage For="@(() => _vm.Description)" />
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label">Event Date</label>
+                <InputDate @bind-Value="_vm.EventDate" class="form-control" />
+                <ValidationMessage For="@(() => _vm.EventDate)" />
+            </div>
+
+            <div class="row">
+                <div class="col-md-6 mb-3">
+                    <label class="form-label">Start Time</label>
+                    <input type="time" class="form-control"
+                           value="@_vm.StartTime.ToString(@"hh\:mm")"
+                           @onchange="e => _vm.StartTime = TimeSpan.Parse(e.Value!.ToString()!)" />
+                </div>
+                <div class="col-md-6 mb-3">
+                    <label class="form-label">End Time</label>
+                    <input type="time" class="form-control"
+                           value="@_vm.EndTime.ToString(@"hh\:mm")"
+                           @onchange="e => _vm.EndTime = TimeSpan.Parse(e.Value!.ToString()!)" />
+                </div>
+            </div>
+        </div>
+
+        <div class="form-section">
+            <h6>Capacity &amp; Waitlist</h6>
+            <div class="mb-3">
+                <label class="form-label">Capacity</label>
+                <InputNumber @bind-Value="_vm.Capacity" class="form-control" />
+                <ValidationMessage For="@(() => _vm.Capacity)" />
+            </div>
+
+            <div class="mb-3 form-check">
+                <InputCheckbox @bind-Value="_vm.AllowWaitlist" class="form-check-input" id="allowWaitlist" />
+                <label class="form-check-label" for="allowWaitlist">Allow Waitlist</label>
+            </div>
+
+            @if (_vm.AllowWaitlist)
+            {
+                <div class="mb-3">
+                    <label class="form-label">Waitlist Capacity</label>
+                    <InputNumber @bind-Value="_vm.WaitlistCapacity" class="form-control" />
+                    <ValidationMessage For="@(() => _vm.WaitlistCapacity)" />
+                </div>
+            }
+        </div>
+
+        <div class="form-section">
+            <h6>Venues</h6>
+            @foreach (var venue in _allVenues)
+            {
+                <label class="chip-toggle">
+                    <input type="checkbox"
+                           checked="@_vm.SelectedVenueIds.Contains(venue.Id)"
+                           @onchange="e => ToggleVenue(venue.Id, (bool)e.Value!)" />
+                    <span>@venue.Name <small>(@venue.Address)</small></span>
+                </label>
+            }
+        </div>
+
+        <div class="form-section">
+            <h6>Activities</h6>
+            @foreach (var activity in _allActivities)
+            {
+                <label class="chip-toggle">
+                    <input type="checkbox"
+                           checked="@_vm.SelectedActivityIds.Contains(activity.Id)"
+                           @onchange="e => ToggleActivity(activity.Id, (bool)e.Value!)" />
+                    <span>@activity.Name <small>(@activity.Type)</small></span>
+                </label>
+            }
+        </div>
+
+        @if (_agenda.Count > 0)
+        {
+            <div class="form-section">
+                <h6>Agenda Order</h6>
+                @for (int i = 0; i < _agenda.Count; i++)
+                {
+                    var index = i;
+                    <div class="agenda-row">
+                        <div class="agenda-row__label">
+                            <span class="agenda-row__index">@(index + 1)</span>
+                            <span>@_agenda[index].Name <small class="text-muted">(@_agenda[index].Type)</small></span>
+                        </div>
+                        <span>
+                            <button type="button" class="icon-btn me-1" @onclick="() => MoveUp(index)" disabled="@(index == 0)">&uarr;</button>
+                            <button type="button" class="icon-btn" @onclick="() => MoveDown(index)" disabled="@(index == _agenda.Count - 1)">&darr;</button>
+                        </span>
+                    </div>
+                }
+            </div>
+        }
+
+        <button type="submit" class="btn btn-success me-2">Save</button>
+        <a href="/admin/events" class="btn btn-secondary">Cancel</a>
+    </EditForm>
+}
+
+@code {
+    [Parameter] public int? EventId { get; set; }
+
+    private EventViewModel _vm = new();
+    private List<Venue> _allVenues = new();
+    private List<Activity> _allActivities = new();
+    private List<Activity> _agenda = new();
+    private bool _isEdit => EventId.HasValue;
+    private bool _loading = true;
+    private string? _errorMessage;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _allVenues = await VenueRepository.GetAllAsync();
+        _allActivities = await ActivityRepository.GetAllAsync();
+
+        if (_isEdit)
+        {
+            var ev = await EventService.GetEventByIdAsync(EventId!.Value);
+            if (ev is null)
+            {
+                Navigation.NavigateTo("/admin/events");
+                return;
+            }
+
+            _vm = new EventViewModel
+            {
+                Id = ev.Id,
+                Name = ev.Name,
+                Description = ev.Description,
+                EventDate = ev.EventDate,
+                StartTime = ev.StartTime,
+                EndTime = ev.EndTime,
+                Capacity = ev.Capacity,
+                AllowWaitlist = ev.AllowWaitlist,
+                WaitlistCapacity = ev.WaitlistCapacity,
+                OrganizerId = ev.OrganizerId,
+                SelectedVenueIds = ev.EventVenues.Select(ev => ev.VenueId).ToList(),
+                SelectedActivityIds = ev.EventActivities
+                    .OrderBy(ea => ea.SequenceOrder)
+                    .Select(ea => ea.ActivityId).ToList()
+            };
+
+            var linkedAgenda = await EventService.GetEventAgendaAsync(EventId!.Value);
+            _agenda = linkedAgenda.ToList();
+        }
+        else
+        {
+            var authState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
+            var idClaim = authState.User.FindFirst(ClaimTypes.NameIdentifier);
+            int organizerId = (idClaim != null && int.TryParse(idClaim.Value, out var id)) ? id : 0;
+
+            _vm = new EventViewModel
+            {
+                EventDate = DateTime.Today.AddDays(1),
+                StartTime = new TimeSpan(9, 0, 0),
+                EndTime = new TimeSpan(17, 0, 0),
+                Capacity = 50,
+                AllowWaitlist = true,
+                WaitlistCapacity = 50,
+                OrganizerId = organizerId,
+                SelectedVenueIds = new List<int>(),
+                SelectedActivityIds = new List<int>(),
+                Venues = new List<VenueViewModel>(),
+                Activities = new List<ActivityViewModel>()
+            };
+        }
+
+        _loading = false;
+    }
+
+    private void ToggleVenue(int venueId, bool selected)
+    {
+        if (selected && !_vm.SelectedVenueIds.Contains(venueId))
+            _vm.SelectedVenueIds.Add(venueId);
+        else if (!selected)
+            _vm.SelectedVenueIds.Remove(venueId);
+    }
+
+    private void ToggleActivity(int activityId, bool selected)
+    {
+        if (selected && !_vm.SelectedActivityIds.Contains(activityId))
+        {
+            _vm.SelectedActivityIds.Add(activityId);
+            var activity = _allActivities.FirstOrDefault(a => a.Id == activityId);
+            if (activity is not null)
+                _agenda.Add(activity);
+        }
+        else if (!selected)
+        {
+            _vm.SelectedActivityIds.Remove(activityId);
+            _agenda.RemoveAll(a => a.Id == activityId);
+        }
+    }
+
+    private async Task MoveUp(int index)
+    {
+        if (index <= 0) return;
+        (_agenda[index], _agenda[index - 1]) = (_agenda[index - 1], _agenda[index]);
+        _vm.SelectedActivityIds = _agenda.Select(a => a.Id).ToList();
+
+        if (_isEdit)
+            await EventService.MoveActivityUpAsync(EventId!.Value, _agenda[index - 1].Id);
+    }
+
+    private async Task MoveDown(int index)
+    {
+        if (index >= _agenda.Count - 1) return;
+        (_agenda[index], _agenda[index + 1]) = (_agenda[index + 1], _agenda[index]);
+        _vm.SelectedActivityIds = _agenda.Select(a => a.Id).ToList();
+
+        if (_isEdit)
+            await EventService.MoveActivityDownAsync(EventId!.Value, _agenda[index + 1].Id);
+    }
+
+    private async Task Save()
+    {
+        try
+        {
+            _vm.SelectedActivityIds = _agenda.Select(a => a.Id).ToList();
+
+            if (_isEdit)
+                await EventService.UpdateEventAsync(_vm);
+            else
+                await EventService.CreateEventAsync(_vm);
+
+            Navigation.NavigateTo("/admin/events");
+        }
+        catch (CEMS.Web.Exceptions.InvalidEventDateException ex)
+        {
+            _errorMessage = ex.Message;
+        }
+        catch (Exception ex)
+        {
+            _errorMessage = $"Error saving event: {ex.Message}";
+        }
+    }
+}

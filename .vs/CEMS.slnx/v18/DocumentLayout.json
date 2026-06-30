@@ -1,0 +1,89 @@
+{
+  "Version": 1,
+  "WorkspaceRootPath": "D:\\CollegeWorks\\CET254 - Advanced Programming\\CSharpClass\\CEMS\\",
+  "Documents": [
+    {
+      "AbsoluteMoniker": "D:0:0:{4AB9AA8E-E3EE-4AD0-B229-35A464129C51}|CEMS.Tests\\CEMS.Tests.csproj|d:\\collegeworks\\cet254 - advanced programming\\csharpclass\\cems\\cems.tests\\patterns\\patternstests.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{4AB9AA8E-E3EE-4AD0-B229-35A464129C51}|CEMS.Tests\\CEMS.Tests.csproj|solutionrelative:cems.tests\\patterns\\patternstests.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{4AB9AA8E-E3EE-4AD0-B229-35A464129C51}|CEMS.Tests\\CEMS.Tests.csproj|d:\\collegeworks\\cet254 - advanced programming\\csharpclass\\cems\\cems.tests\\components\\eventregisterbuttontests.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{4AB9AA8E-E3EE-4AD0-B229-35A464129C51}|CEMS.Tests\\CEMS.Tests.csproj|solutionrelative:cems.tests\\components\\eventregisterbuttontests.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{5F3796E4-7FDB-5CAB-3ED4-49939F1C7AAE}|CEMS.web\\CEMS.web.csproj|d:\\collegeworks\\cet254 - advanced programming\\csharpclass\\cems\\cems.web\\program.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{5F3796E4-7FDB-5CAB-3ED4-49939F1C7AAE}|CEMS.web\\CEMS.web.csproj|solutionrelative:cems.web\\program.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    }
+  ],
+  "DocumentGroupContainers": [
+    {
+      "Orientation": 0,
+      "VerticalTabListWidth": 256,
+      "DocumentGroups": [
+        {
+          "DockedWidth": 200,
+          "SelectedChildIndex": 5,
+          "Children": [
+            {
+              "$type": "Bookmark",
+              "Name": "ST:0:0:{1c4feeaa-4718-4aa9-859d-94ce25d182ba}"
+            },
+            {
+              "$type": "Bookmark",
+              "Name": "ST:0:0:{aa2115a1-9712-457b-9047-dbb71ca2cdd2}"
+            },
+            {
+              "$type": "Bookmark",
+              "Name": "ST:0:0:{d78612c7-9962-4b83-95d9-268046dad23a}"
+            },
+            {
+              "$type": "Bookmark",
+              "Name": "ST:0:0:{34e76e81-ee4a-11d0-ae2e-00a0c90fffc3}"
+            },
+            {
+              "$type": "Bookmark",
+              "Name": "ST:1:0:{d212f56b-c48a-434c-a121-1c5d80b59b9f}"
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 0,
+              "Title": "PatternsTests.cs",
+              "DocumentMoniker": "D:\\CollegeWorks\\CET254 - Advanced Programming\\CSharpClass\\CEMS\\CEMS.Tests\\Patterns\\PatternsTests.cs",
+              "RelativeDocumentMoniker": "CEMS.Tests\\Patterns\\PatternsTests.cs",
+              "ToolTip": "D:\\CollegeWorks\\CET254 - Advanced Programming\\CSharpClass\\CEMS\\CEMS.Tests\\Patterns\\PatternsTests.cs",
+              "RelativeToolTip": "CEMS.Tests\\Patterns\\PatternsTests.cs",
+              "ViewState": "AgIAAEwAAAAAAAAAAAAUwFgAAAAAAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-06-30T06:42:08.267Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 1,
+              "Title": "EventRegisterButtonTests.cs",
+              "DocumentMoniker": "D:\\CollegeWorks\\CET254 - Advanced Programming\\CSharpClass\\CEMS\\CEMS.Tests\\Components\\EventRegisterButtonTests.cs",
+              "RelativeDocumentMoniker": "CEMS.Tests\\Components\\EventRegisterButtonTests.cs",
+              "ToolTip": "D:\\CollegeWorks\\CET254 - Advanced Programming\\CSharpClass\\CEMS\\CEMS.Tests\\Components\\EventRegisterButtonTests.cs",
+              "RelativeToolTip": "CEMS.Tests\\Components\\EventRegisterButtonTests.cs",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAAAAYAAAAvAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-06-30T01:02:14.708Z"
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 2,
+              "Title": "Program.cs",
+              "DocumentMoniker": "D:\\CollegeWorks\\CET254 - Advanced Programming\\CSharpClass\\CEMS\\CEMS.web\\Program.cs",
+              "RelativeDocumentMoniker": "CEMS.web\\Program.cs",
+              "ToolTip": "D:\\CollegeWorks\\CET254 - Advanced Programming\\CSharpClass\\CEMS\\CEMS.web\\Program.cs",
+              "RelativeToolTip": "CEMS.web\\Program.cs",
+              "ViewState": "AgIAAOUAAAAAAAAAAAAmwPAAAAAJAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-06-27T05:55:51.512Z"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

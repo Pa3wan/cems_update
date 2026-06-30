@@ -1,0 +1,76 @@
+﻿@namespace CEMS.web.Components.Notifications
+@using System.Security.Claims
+@using CEMS.Web.Services.Stores
+@using CEMS.Web.Models.Domain
+@using Microsoft.AspNetCore.Components.Authorization
+@inject INotificationStore NotificationStore
+@inject AuthenticationStateProvider AuthenticationStateProvider
+@rendermode InteractiveServer
+
+<h2 class="section-heading">Notifications</h2>
+
+@if (_notifications.Count == 0)
+{
+    <div class="empty-state">You don't have any notifications yet. We'll let you know here if your status changes on a waitlist.</div>
+}
+else
+{
+    @foreach (var n in _notifications)
+    {
+        <div class="notification-card @(n.IsRead ? "" : "notification-card--unread")">
+            <div>
+                <div>@n.Message</div>
+                <div class="notification-card__time">@FormatTime(n.CreatedAt)</div>
+            </div>
+            @if (!n.IsRead)
+            {
+                <button class="btn btn-sm btn-outline-secondary" @onclick="() => MarkRead(n.Id)">Mark as read</button>
+            }
+        </div>
+    }
+}
+
+@code {
+    private List<Notification> _notifications = new();
+    private int? _participantId;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var authState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
+        var user = authState.User;
+        if (user.Identity?.IsAuthenticated == true)
+        {
+            var idClaim = user.FindFirst(ClaimTypes.NameIdentifier);
+            if (idClaim != null && int.TryParse(idClaim.Value, out var id))
+                _participantId = id;
+        }
+
+        Load();
+        await Task.CompletedTask;
+    }
+
+    private void Load()
+    {
+        if (_participantId.HasValue)
+        {
+            _notifications = NotificationStore.GetForParticipant(_participantId.Value)
+                .OrderByDescending(n => n.CreatedAt)
+                .ToList();
+        }
+    }
+
+    private void MarkRead(int notificationId)
+    {
+        NotificationStore.MarkRead(notificationId);
+        Load();
+    }
+
+    private string FormatTime(DateTime utc)
+    {
+        var span = DateTime.UtcNow - utc;
+        if (span.TotalMinutes < 1) return "just now";
+        if (span.TotalMinutes < 60) return $"{(int)span.TotalMinutes}m ago";
+        if (span.TotalHours < 24) return $"{(int)span.TotalHours}h ago";
+        return utc.ToLocalTime().ToString("dd MMM yyyy, HH:mm");
+    }
+}

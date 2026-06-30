@@ -1,0 +1,91 @@
+﻿@page "/"
+@using CEMS.Web.Models.Domain
+@using CEMS.Web.Models.Domain.Enums
+@using CEMS.Web.Services.Interfaces
+@inject IEventService EventService
+@rendermode InteractiveServer
+
+<PageTitle>CEMS — Campus Events</PageTitle>
+
+<section class="hero">
+    <div class="row align-items-center g-5">
+        <div class="col-lg-6">
+            <h1>Your campus, one programme at a time.</h1>
+            <p class="lead">Browse what's on, see who else is going, and reserve your seat — all in one place.</p>
+            <a href="/Account/Login" class="btn btn-primary btn-lg mt-2">Browse what's on</a>
+        </div>
+        <div class="col-lg-6">
+            @if (_featured is not null)
+            {
+                <div class="ticket-stub">
+                    <div class="ticket-stub__eyebrow">@_featured.EventDate.ToString("ddd dd MMM").ToUpper()</div>
+                    <div class="ticket-stub__title">@_featured.Name</div>
+                    <div class="ticket-stub__meta">
+                        @_featured.StartTime.ToString(@"hh\:mm") &ndash; @_featured.EndTime.ToString(@"hh\:mm") &middot; @GetVenueName(_featured)
+                    </div>
+                    <div class="ticket-stub__divider"></div>
+                    <div class="ticket-stub__meta">@GetConfirmedCount(_featured)/@_featured.Capacity seats reserved</div>
+                </div>
+            }
+        </div>
+    </div>
+</section>
+
+<section class="mb-5">
+    <h2 class="section-heading">What's happening</h2>
+
+    @if (_isLoading)
+    {
+        <p class="text-muted">Loading events...</p>
+    }
+    else if (_upcoming.Count == 0)
+    {
+        <div class="empty-state">New events are posted regularly — check back soon.</div>
+    }
+    else
+    {
+        <div class="row g-4">
+            @foreach (var ev in _upcoming)
+            {
+                <div class="col-md-4">
+                    <div class="ticket-stub h-100">
+                        <div class="ticket-stub__eyebrow">@ev.EventDate.ToString("ddd dd MMM").ToUpper()</div>
+                        <div class="ticket-stub__title">@ev.Name</div>
+                        <div class="ticket-stub__meta">@GetVenueName(ev)</div>
+                        <div class="ticket-stub__divider"></div>
+                        <div class="ticket-stub__meta">@ev.StartTime.ToString(@"hh\:mm") &ndash; @ev.EndTime.ToString(@"hh\:mm")</div>
+                    </div>
+                </div>
+            }
+        </div>
+        <p class="text-muted mt-4">
+            <a href="/Account/Login">Log in</a> or <a href="/Account/Register">create an account</a> to register for a seat.
+        </p>
+    }
+</section>
+
+@code {
+    private List<Event> _upcoming = new();
+    private Event? _featured;
+    private bool _isLoading = true;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var sorted = await EventService.GetSortedEventsAsync();
+        var futureEvents = sorted.Where(e => e.EventDate.Date >= DateTime.Today).ToList();
+
+        _featured = futureEvents.FirstOrDefault();
+        _upcoming = futureEvents.Skip(1).Take(3).ToList();
+
+        _isLoading = false;
+    }
+
+    private string GetVenueName(Event ev)
+    {
+        var first = ev.EventVenues.FirstOrDefault(ev2 => ev2.Venue is not null);
+        return first?.Venue!.Name ?? "Venue TBA";
+    }
+
+    private int GetConfirmedCount(Event ev)
+        => ev.Registrations.Count(r => r.Status == RegistrationStatus.Confirmed);
+}
