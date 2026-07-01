@@ -4,12 +4,21 @@
 @using CEMS.Web.Models.ViewModels
 @using CEMS.Web.Services.Interfaces
 @using CEMS.Web.Mappers
+@using CEMS.web.Components.Shared
 @using Microsoft.AspNetCore.Components.Authorization
 @inject IRegistrationService RegistrationService
 @inject AuthenticationStateProvider AuthenticationStateProvider
 @rendermode InteractiveServer
 
 <h2 class="section-heading">My Registrations</h2>
+
+@if (!string.IsNullOrEmpty(_successMessage))
+{
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
+        @_successMessage
+        <button type="button" class="btn-close" @onclick="() => _successMessage = null"></button>
+    </div>
+}
 
 @if (_isLoading)
 {
@@ -21,7 +30,7 @@ else if (_registrations.Count == 0)
 }
 else
 {
-    @foreach (var reg in _registrations)
+    @foreach (var reg in _registrations.Where(r => r.Status != RegistrationStatus.Cancelled))
     {
         <div class="registration-card">
             <div>
@@ -42,18 +51,46 @@ else
 
                 @if (reg.Status == RegistrationStatus.Confirmed || reg.Status == RegistrationStatus.Waitlisted)
                 {
-                    <button class="btn btn-sm btn-outline-danger" @onclick="() => Cancel(reg.Id)" disabled="@_cancelling">Cancel</button>
+                    <button class="btn btn-sm btn-outline-danger"
+                            @onclick="() => AskCancel(reg)"
+                            disabled="@_cancelling">
+                        Cancel
+                    </button>
                 }
             </div>
         </div>
     }
+
+    var cancelledRegs = _registrations.Where(r => r.Status == RegistrationStatus.Cancelled).ToList();
+    @if (cancelledRegs.Count > 0)
+    {
+        <h5 class="section-heading mt-4 text-muted">Cancelled</h5>
+        @foreach (var reg in cancelledRegs)
+        {
+            <div class="registration-card opacity-50">
+                <div>
+                    <div class="registration-card__title">@reg.EventName</div>
+                    <div class="registration-card__meta">@reg.EventDate.ToString("dd MMM yyyy")</div>
+                </div>
+                <span class="status-pill status-pill--cancelled">Cancelled</span>
+            </div>
+        }
+    }
 }
+
+<ConfirmDialog Visible="_showConfirm"
+               Message="@($"Cancel your registration for '{_regToCancel?.EventName}'? If you are confirmed, the next waitlisted person will be promoted.")"
+               OnConfirm="CancelConfirmed"
+               OnCancel="@(() => _showConfirm = false)" />
 
 @code {
     private List<RegistrationViewModel> _registrations = new();
     private bool _isLoading = true;
     private bool _cancelling;
     private int? _participantId;
+    private string? _successMessage;
+    private bool _showConfirm;
+    private RegistrationViewModel? _regToCancel;
 
     protected override async Task OnInitializedAsync()
     {
@@ -80,11 +117,33 @@ else
         _isLoading = false;
     }
 
-    private async Task Cancel(int registrationId)
+    private void AskCancel(RegistrationViewModel reg)
     {
+        _regToCancel = reg;
+        _showConfirm = true;
+    }
+
+    private async Task CancelConfirmed()
+    {
+        if (_regToCancel is null) return;
+
         _cancelling = true;
-        await RegistrationService.CancelAsync(registrationId);
-        await LoadData();
-        _cancelling = false;
+        _showConfirm = false;
+
+        try
+        {
+            await RegistrationService.CancelAsync(_regToCancel.Id);
+            _successMessage = $"Registration for '{_regToCancel.EventName}' cancelled.";
+            _regToCancel = null;
+            await LoadData();
+        }
+        catch (Exception)
+        {
+            _successMessage = null;
+        }
+        finally
+        {
+            _cancelling = false;
+        }
     }
 }

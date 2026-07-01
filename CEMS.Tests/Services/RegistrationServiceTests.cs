@@ -4,24 +4,15 @@ using CEMS.Web.Models.Domain;
 using CEMS.Web.Models.Domain.Enums;
 using CEMS.Web.Services;
 using CEMS.Web.Services.Events;
+using CEMS.Web.Services.Observers;
+using Microsoft.EntityFrameworkCore;
 using Moq;
 using Xunit;
 
 namespace CEMS.Tests.Services;
 
-/// <summary>
-/// Tests for RegistrationService — covers PRD Sections 8.1, 8.5, and 9.
-///
-/// IMPORTANT — static semaphore note:
-/// RegistrationService._lock is a static SemaphoreSlim(1,1). It persists across
-/// test instances within the same test run. Every test that exercises RegisterAsync
-/// or CancelAsync must complete (or throw) so the finally-block releases the permit.
-/// No test may leave the semaphore held, or every subsequent test will deadlock.
-/// </summary>
 public class RegistrationServiceTests
 {
-    // ── Shared helpers ────────────────────────────────────────────────────
-
     private static Event MakeEvent(
         int id = 1,
         int capacity = 10,
@@ -62,9 +53,8 @@ public class RegistrationServiceTests
     private static RegistrationService MakeService(
         Mock<IRegistrationRepository> regRepo,
         Mock<IEventRepository> eventRepo)
-        => new RegistrationService(regRepo.Object, eventRepo.Object);
+        => new RegistrationService(regRepo.Object, eventRepo.Object, Enumerable.Empty<IRegistrationObserver>());
 
-    // ── Test 1 ───────────────────────────────────────────────────────────
     [Fact]
     public async Task Register_ValidParticipant_Succeeds()
     {
@@ -78,7 +68,7 @@ public class RegistrationServiceTests
                  .ReturnsAsync(MakeEvent(capacity: 10));
 
         regRepo.Setup(r => r.CountByStatusAsync(1, RegistrationStatus.Confirmed))
-               .ReturnsAsync(5); // 5 < 10 → seat available
+               .ReturnsAsync(5);
 
         regRepo.Setup(r => r.AddAsync(It.IsAny<Registration>()))
                .ReturnsAsync((Registration r) => r);
@@ -92,7 +82,6 @@ public class RegistrationServiceTests
             reg => reg.Status == RegistrationStatus.Confirmed)), Times.Once);
     }
 
-    // ── Test 2 ───────────────────────────────────────────────────────────
     [Fact]
     public async Task Register_EventFull_AddsToWaitlist()
     {
@@ -106,10 +95,10 @@ public class RegistrationServiceTests
                  .ReturnsAsync(MakeEvent(capacity: 2, allowWaitlist: true, waitlistCapacity: 5));
 
         regRepo.Setup(r => r.CountByStatusAsync(1, RegistrationStatus.Confirmed))
-               .ReturnsAsync(2); // confirmed full
+               .ReturnsAsync(2);
 
         regRepo.Setup(r => r.CountByStatusAsync(1, RegistrationStatus.Waitlisted))
-               .ReturnsAsync(1); // waitlist has room
+               .ReturnsAsync(1);
 
         regRepo.Setup(r => r.AddAsync(It.IsAny<Registration>()))
                .ReturnsAsync((Registration r) => r);
@@ -123,7 +112,6 @@ public class RegistrationServiceTests
             reg => reg.Status == RegistrationStatus.Waitlisted)), Times.Once);
     }
 
-    // ── Test 3 ───────────────────────────────────────────────────────────
     [Fact]
     public async Task Register_EventFullWaitlistDisabled_ThrowsEventFullException()
     {
@@ -137,7 +125,7 @@ public class RegistrationServiceTests
                  .ReturnsAsync(MakeEvent(capacity: 2, allowWaitlist: false));
 
         regRepo.Setup(r => r.CountByStatusAsync(1, RegistrationStatus.Confirmed))
-               .ReturnsAsync(2); // full
+               .ReturnsAsync(2);
 
         var svc = MakeService(regRepo, eventRepo);
 
@@ -145,7 +133,6 @@ public class RegistrationServiceTests
             () => svc.RegisterAsync(participantId: 1, eventId: 1));
     }
 
-    // ── Test 4 ───────────────────────────────────────────────────────────
     [Fact]
     public async Task Register_WaitlistAlsoFull_ThrowsWaitlistFullException()
     {
@@ -159,10 +146,10 @@ public class RegistrationServiceTests
                  .ReturnsAsync(MakeEvent(capacity: 2, allowWaitlist: true, waitlistCapacity: 3));
 
         regRepo.Setup(r => r.CountByStatusAsync(1, RegistrationStatus.Confirmed))
-               .ReturnsAsync(2); // confirmed full
+               .ReturnsAsync(2);
 
         regRepo.Setup(r => r.CountByStatusAsync(1, RegistrationStatus.Waitlisted))
-               .ReturnsAsync(3); // waitlist full (3 >= 3)
+               .ReturnsAsync(3);
 
         var svc = MakeService(regRepo, eventRepo);
 
@@ -170,7 +157,6 @@ public class RegistrationServiceTests
             () => svc.RegisterAsync(participantId: 1, eventId: 1));
     }
 
-    // ── Test 5 ───────────────────────────────────────────────────────────
     [Fact]
     public async Task Register_DuplicateRegistration_ThrowsException()
     {
@@ -189,14 +175,12 @@ public class RegistrationServiceTests
             () => svc.RegisterAsync(participantId: 1, eventId: 1));
     }
 
-    // ── Test 6 ───────────────────────────────────────────────────────────
     [Fact]
     public async Task Register_AfterPreviousCancellation_Succeeds()
     {
         var regRepo = new Mock<IRegistrationRepository>();
         var eventRepo = new Mock<IEventRepository>();
 
-        // null = no active registration (cancelled ones are excluded by the repo query)
         regRepo.Setup(r => r.GetActiveRegistrationAsync(1, 1))
                .ReturnsAsync((Registration?)null);
 
@@ -216,7 +200,6 @@ public class RegistrationServiceTests
         Assert.Equal(RegistrationStatus.Confirmed, result.Status);
     }
 
-    // ── Test 7 ───────────────────────────────────────────────────────────
     [Fact]
     public async Task Register_ExactCapacity_LastSeatConfirmed()
     {
@@ -229,7 +212,6 @@ public class RegistrationServiceTests
         eventRepo.Setup(r => r.GetByIdWithDetailsAsync(1))
                  .ReturnsAsync(MakeEvent(capacity: 5));
 
-        // 4 confirmed, capacity 5 → this is the last seat
         regRepo.Setup(r => r.CountByStatusAsync(1, RegistrationStatus.Confirmed))
                .ReturnsAsync(4);
 
@@ -243,7 +225,6 @@ public class RegistrationServiceTests
         Assert.Equal(RegistrationStatus.Confirmed, result.Status);
     }
 
-    // ── Test 8 ───────────────────────────────────────────────────────────
     [Fact]
     public async Task Register_ExactWaitlistCapacity_LastWaitlistSpot()
     {
@@ -257,9 +238,8 @@ public class RegistrationServiceTests
                  .ReturnsAsync(MakeEvent(capacity: 2, allowWaitlist: true, waitlistCapacity: 3));
 
         regRepo.Setup(r => r.CountByStatusAsync(1, RegistrationStatus.Confirmed))
-               .ReturnsAsync(2); // confirmed full
+               .ReturnsAsync(2);
 
-        // 2 waitlisted, capacity 3 → last waitlist spot (2 < 3)
         regRepo.Setup(r => r.CountByStatusAsync(1, RegistrationStatus.Waitlisted))
                .ReturnsAsync(2);
 
@@ -273,12 +253,9 @@ public class RegistrationServiceTests
         Assert.Equal(RegistrationStatus.Waitlisted, result.Status);
     }
 
-    // ── Test 9 ───────────────────────────────────────────────────────────
     [Fact]
     public async Task Register_SemaphoreReleased_AfterException()
     {
-        // If finally does NOT release the semaphore, the second call deadlocks.
-        // A successful second call proves the semaphore was released.
         var regRepo = new Mock<IRegistrationRepository>();
         var eventRepo = new Mock<IEventRepository>();
 
@@ -301,17 +278,42 @@ public class RegistrationServiceTests
 
         var svc = MakeService(regRepo, eventRepo);
 
-        // First call: event not found → NotFoundException
         await Assert.ThrowsAsync<NotFoundException>(
             () => svc.RegisterAsync(participantId: 1, eventId: 1));
 
-        // Second call: should succeed (semaphore was released in finally)
         Registration result = await svc.RegisterAsync(participantId: 1, eventId: 1);
 
         Assert.Equal(RegistrationStatus.Confirmed, result.Status);
     }
 
-    // ── Test 10 ──────────────────────────────────────────────────────────
+    [Fact]
+    public async Task Register_DbUpdateFails_ThrowsNotFoundException()
+    {
+        var regRepo = new Mock<IRegistrationRepository>();
+        var eventRepo = new Mock<IEventRepository>();
+
+        regRepo.Setup(r => r.GetActiveRegistrationAsync(1, 1))
+               .ReturnsAsync((Registration?)null);
+
+        eventRepo.Setup(r => r.GetByIdWithDetailsAsync(1))
+                 .ReturnsAsync(MakeEvent(capacity: 10));
+
+        regRepo.Setup(r => r.CountByStatusAsync(1, RegistrationStatus.Confirmed))
+               .ReturnsAsync(5);
+
+        regRepo.Setup(r => r.AddAsync(It.IsAny<Registration>()))
+               .Throws(new DbUpdateException("Simulated DB error"));
+
+        var svc = MakeService(regRepo, eventRepo);
+
+        var ex = await Assert.ThrowsAsync<NotFoundException>(
+            () => svc.RegisterAsync(participantId: 1, eventId: 1));
+
+        Assert.IsType<DbUpdateException>(ex.InnerException);
+
+        regRepo.Verify(r => r.AddAsync(It.IsAny<Registration>()), Times.Once);
+    }
+
     [Fact]
     public async Task CancelConfirmedRegistration_PromotesOldestWaitlisted()
     {
@@ -336,22 +338,16 @@ public class RegistrationServiceTests
 
         await svc.CancelAsync(registrationId: 1);
 
-        // Confirmed registration was cancelled
         Assert.Equal(RegistrationStatus.Cancelled, confirmed.Status);
-
-        // Waitlisted registration was promoted
         Assert.Equal(RegistrationStatus.Confirmed, waitlisted.Status);
 
-        // UpdateAsync called twice: cancel + promote
         regRepo.Verify(r => r.UpdateAsync(It.IsAny<Registration>()), Times.Exactly(2));
 
-        // Two status-change events fired
         Assert.Equal(2, firedEvents.Count);
         Assert.Equal(RegistrationStatus.Cancelled, firedEvents[0].NewStatus);
         Assert.Equal(RegistrationStatus.Confirmed, firedEvents[1].NewStatus);
     }
 
-    // ── Test 11 ──────────────────────────────────────────────────────────
     [Fact]
     public async Task CancelWaitlistedRegistration_DoesNotPromoteAnyone()
     {
@@ -368,14 +364,11 @@ public class RegistrationServiceTests
 
         await svc.CancelAsync(registrationId: 5);
 
-        // Only one UpdateAsync call (the cancellation itself — no promotion)
         regRepo.Verify(r => r.UpdateAsync(It.IsAny<Registration>()), Times.Once);
 
-        // GetWaitlistedOrderedAsync never called because no confirmed seat was freed
         regRepo.Verify(r => r.GetWaitlistedOrderedAsync(It.IsAny<int>()), Times.Never);
     }
 
-    // ── Test 12 ──────────────────────────────────────────────────────────
     [Fact]
     public async Task Cancel_NonExistentRegistration_ThrowsNotFoundException()
     {
@@ -391,7 +384,6 @@ public class RegistrationServiceTests
             () => svc.CancelAsync(registrationId: 999));
     }
 
-    // ── Test 13 ──────────────────────────────────────────────────────────
     [Fact]
     public async Task RegistrationStatusChanged_Fires_OnRegister()
     {
@@ -421,7 +413,6 @@ public class RegistrationServiceTests
         Assert.Equal(RegistrationStatus.Confirmed, captured!.NewStatus);
     }
 
-    // ── Test 14 ──────────────────────────────────────────────────────────
     [Fact]
     public async Task RegistrationStatusChanged_Fires_OnCancel()
     {
@@ -448,7 +439,6 @@ public class RegistrationServiceTests
         Assert.Equal(RegistrationStatus.Confirmed, captured.OldStatus);
     }
 
-    // ── Test 15 ──────────────────────────────────────────────────────────
     [Fact]
     public async Task RegistrationStatusChanged_Fires_OnPromotion()
     {
@@ -473,7 +463,6 @@ public class RegistrationServiceTests
 
         await svc.CancelAsync(registrationId: 1);
 
-        // Two events: cancel then promotion
         Assert.Equal(2, firedEvents.Count);
 
         Assert.Equal(RegistrationStatus.Confirmed, firedEvents[0].OldStatus);
@@ -481,5 +470,76 @@ public class RegistrationServiceTests
 
         Assert.Equal(RegistrationStatus.Waitlisted, firedEvents[1].OldStatus);
         Assert.Equal(RegistrationStatus.Confirmed, firedEvents[1].NewStatus);
+    }
+
+    // ── NEW TESTS ────────────────────────────────────────────────────────
+
+    [Fact]
+    public async Task PromoteFromWaitlist_ValidRegistration_ChangesStatusToConfirmed()
+    {
+        var regRepo = new Mock<IRegistrationRepository>();
+        var eventRepo = new Mock<IEventRepository>();
+
+        Registration waitlisted = MakeRegistration(
+            id: 50, participantId: 5, eventId: 1, status: RegistrationStatus.Waitlisted);
+
+        regRepo.Setup(r => r.GetByIdAsync(50)).ReturnsAsync(waitlisted);
+        regRepo.Setup(r => r.UpdateAsync(It.IsAny<Registration>())).Returns(Task.CompletedTask);
+
+        var svc = MakeService(regRepo, eventRepo);
+
+        var firedEvents = new List<RegistrationStatusChangedEventArgs>();
+        svc.RegistrationStatusChanged += (_, e) => firedEvents.Add(e);
+
+        await svc.PromoteFromWaitlistAsync(registrationId: 50);
+
+        Assert.Equal(RegistrationStatus.Confirmed, waitlisted.Status);
+        regRepo.Verify(r => r.UpdateAsync(It.Is<Registration>(
+            reg => reg.Status == RegistrationStatus.Confirmed)), Times.Once);
+
+        Assert.Single(firedEvents);
+        Assert.Equal(RegistrationStatus.Waitlisted, firedEvents[0].OldStatus);
+        Assert.Equal(RegistrationStatus.Confirmed, firedEvents[0].NewStatus);
+    }
+
+    [Fact]
+    public async Task PromoteFromWaitlist_NotWaitlisted_ThrowsInvalidOperationException()
+    {
+        var regRepo = new Mock<IRegistrationRepository>();
+        var eventRepo = new Mock<IEventRepository>();
+
+        Registration confirmed = MakeRegistration(
+            id: 51, participantId: 5, eventId: 1, status: RegistrationStatus.Confirmed);
+
+        regRepo.Setup(r => r.GetByIdAsync(51)).ReturnsAsync(confirmed);
+
+        var svc = MakeService(regRepo, eventRepo);
+
+        await Assert.ThrowsAsync<InvalidOperationException>(
+            () => svc.PromoteFromWaitlistAsync(registrationId: 51));
+    }
+
+    [Fact]
+    public async Task Register_InvalidParticipantId_ThrowsArgumentException()
+    {
+        var regRepo = new Mock<IRegistrationRepository>();
+        var eventRepo = new Mock<IEventRepository>();
+
+        var svc = MakeService(regRepo, eventRepo);
+
+        await Assert.ThrowsAsync<ArgumentException>(
+            () => svc.RegisterAsync(participantId: 0, eventId: 1));
+    }
+
+    [Fact]
+    public async Task Register_InvalidEventId_ThrowsArgumentException()
+    {
+        var regRepo = new Mock<IRegistrationRepository>();
+        var eventRepo = new Mock<IEventRepository>();
+
+        var svc = MakeService(regRepo, eventRepo);
+
+        await Assert.ThrowsAsync<ArgumentException>(
+            () => svc.RegisterAsync(participantId: 1, eventId: -1));
     }
 }

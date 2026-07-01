@@ -24,14 +24,17 @@ else
     {
         <button class="btn btn-link ps-0 mb-2" @onclick="GoBack">&larr; Back</button>
     }
+    <a href="/events" class="btn btn-link ps-0 mb-2 ms-2">All Events</a>
 
     <div class="detail-hero">
         @{
             var isFull = _details.ConfirmedCount >= _details.Event.Capacity;
             var isWaitlisted = _details.CurrentParticipantRegistration?.Status == RegistrationStatus.Waitlisted;
             var isConfirmed = _details.CurrentParticipantRegistration?.Status == RegistrationStatus.Confirmed;
+            var isCancelled = _details.CurrentParticipantRegistration?.Status == RegistrationStatus.Cancelled;
             var (pillClass, pillText) = isConfirmed ? ("status-pill--confirmed", "You're confirmed")
-                : isWaitlisted ? ("status-pill--waitlisted", "You're waitlisted")
+                : isWaitlisted ? ("status-pill--waitlisted", $"You're waitlisted (position {_details.WaitlistedCount})")
+                : isCancelled ? ("status-pill--cancelled", "Cancelled")
                 : isFull ? ("status-pill--full", "Full")
                 : ("status-pill--confirmed", "Seats open");
         }
@@ -106,6 +109,10 @@ else
                                          ExistingRegistration="@_details.CurrentParticipantRegistration"
                                          OnRegistrationChanged="ReloadDetails" />
                 }
+                else
+                {
+                    <a href="/Account/Login" class="btn btn-outline-primary w-100">Log in to register</a>
+                }
             </div>
         </div>
     </div>
@@ -145,8 +152,11 @@ else
     private void GoBack()
     {
         BrowseHistoryService.Pop();
-        var previousEventId = BrowseHistoryService.Pop();
+        int? previousEventId = BrowseHistoryService.Peek();
+
         if (previousEventId.HasValue)
             NavigationManager.NavigateTo($"/events/{previousEventId.Value}");
+        else
+            NavigationManager.NavigateTo("/events");
     }
 }

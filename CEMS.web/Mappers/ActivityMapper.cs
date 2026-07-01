@@ -11,17 +11,18 @@ public static class ActivityMapper
         {
             Id = activity.Id,
             Name = activity.Name,
-            Description = activity.Description
+            Description = activity.Description,
+            Type = activity.Type
         };
     }
 
     public static Activity ToDomain(ActivityViewModel vm)
     {
-        return new Activity(vm.Type, vm.Name, vm.Description);
+        return new Activity(vm.Name, vm.Type, vm.Description);
     }
 
     public static void ApplyToExisting(ActivityViewModel vm, Activity activity)
     {
-        activity.UpdateDetails(vm.Type, vm.Name, vm.Description);
+        activity.UpdateDetails(vm.Name, vm.Type, vm.Description);
     }
 }

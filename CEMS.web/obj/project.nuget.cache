@@ -1,8 +1,8 @@
 {
   "version": 2,
-  "dgSpecHash": "D2PxCego92U=",
+  "dgSpecHash": "8AKKPgyjgqM=",
   "success": true,
-  "projectFilePath": "D:\\CollegeWorks\\CET254 - Advanced Programming\\CSharpClass\\CEMS\\CEMS.web\\CEMS.web.csproj",
+  "projectFilePath": "D:\\CollegeWorks\\CET254 - Advanced Programming\\CEMS\\CEMS.web\\CEMS.web.csproj",
   "expectedPackageFiles": [
     "C:\\Users\\DELL\\.nuget\\packages\\bcrypt.net-next\\4.2.0\\bcrypt.net-next.4.2.0.nupkg.sha512",
     "C:\\Users\\DELL\\.nuget\\packages\\humanizer.core\\2.14.1\\humanizer.core.2.14.1.nupkg.sha512",

@@ -1,0 +1,318 @@
+﻿@namespace CEMS.web.Components.Admin.Events
+@using CEMS.Web.Models.Domain
+@using CEMS.Web.Models.Domain.Enums
+@using CEMS.Web.Services.Interfaces
+@using CEMS.web.Components.Shared
+@inject IEventService EventService
+@inject IRegistrationService RegistrationService
+@inject NavigationManager NavigationManager
+@rendermode InteractiveServer
+
+@if (_event is null)
+{
+    @if (_isLoading)
+    {
+        <p class="text-muted"><em>Loading...</em></p>
+    }
+    else
+    {
+        <div class="alert alert-danger">Event not found.</div>
+        <a href="/admin/events" class="btn btn-outline-primary">&larr; Back to Events</a>
+    }
+}
+else
+{
+    <nav aria-label="breadcrumb" class="mb-3">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="/admin/events">Events</a></li>
+            <li class="breadcrumb-item active">@_event.Name</li>
+        </ol>
+    </nav>
+
+    <div class="d-flex justify-content-between align-items-start mb-4">
+        <div>
+            <h3>@_event.Name</h3>
+            <p class="text-muted mb-0">
+                @_event.EventDate.ToString("dddd dd MMMM yyyy") &middot;
+                @_event.StartTime.ToString(@"hh\:mm") &ndash; @_event.EndTime.ToString(@"hh\:mm")
+            </p>
+        </div>
+        <div class="d-flex gap-2">
+            <a href="/admin/events/edit/@_event.Id" class="btn btn-outline-primary btn-sm">Edit Event</a>
+            <button class="btn btn-outline-danger btn-sm" @onclick="AskDeleteEvent">Delete</button>
+        </div>
+    </div>
+
+    <div class="row g-3 mb-4">
+        <div class="col-md-3">
+            <div class="card text-center p-3">
+                <div class="h4 mb-0 text-success">@_confirmedCount</div>
+                <small class="text-muted">Confirmed / @_event.Capacity</small>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card text-center p-3">
+                <div class="h4 mb-0 text-warning">@_waitlistedCount</div>
+                <small class="text-muted">Waitlisted / @_event.WaitlistCapacity</small>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card text-center p-3">
+                <div class="h4 mb-0 text-secondary">@_cancelledCount</div>
+                <small class="text-muted">Cancelled</small>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card text-center p-3">
+                <div class="h4 mb-0">@(_event.AllowWaitlist ? "Yes" : "No")</div>
+                <small class="text-muted">Waitlist Enabled</small>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4 mb-4">
+        <div class="col-md-6">
+            <div class="card p-3">
+                <h6>Description</h6>
+                <p class="mb-0">@_event.Description</p>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="card p-3">
+                <h6>Venues</h6>
+                @if (_event.EventVenues.Count == 0)
+                {
+                    <p class="text-muted mb-0"><em>No venues assigned.</em></p>
+                }
+                else
+                {
+                    @foreach (var ev in _event.EventVenues.Where(v => v.Venue is not null))
+                    {
+                        <div><strong>@ev.Venue!.Name</strong> &mdash; @ev.Venue!.Address <span class="text-muted">(capacity: @ev.Venue!.Capacity)</span></div>
+                    }
+                }
+            </div>
+        </div>
+    </div>
+
+    <div class="card p-3 mb-4">
+        <h6>Activity Agenda</h6>
+        @if (_event.EventActivities.Count == 0)
+        {
+            <p class="text-muted mb-0"><em>No activities scheduled.</em></p>
+        }
+        else
+        {
+            <div class="timeline">
+                @foreach (var ea in _event.EventActivities.OrderBy(e => e.SequenceOrder))
+                {
+                    <div class="timeline__item">
+                        <div class="timeline__dot"></div>
+                        <div class="timeline__title">@(ea.Activity?.Name ?? "Unknown")</div>
+                        <div class="timeline__type">@(ea.Activity?.Type ?? "")</div>
+                    </div>
+                }
+            </div>
+        }
+    </div>
+
+    <h5 class="section-heading">Registrations</h5>
+
+    @if (!string.IsNullOrEmpty(_successMessage))
+    {
+        <div class="alert alert-success alert-dismissible fade show" role="alert">
+            @_successMessage
+            <button type="button" class="btn-close" @onclick="() => _successMessage = null"></button>
+        </div>
+    }
+
+    <ErrorAlert Message="@_errorMessage" OnDismiss="@(() => _errorMessage = null)" />
+
+    <div class="btn-group mb-3" role="tablist">
+        <button class="btn @(_activeTab == "confirmed" ? "btn-primary" : "btn-outline-primary") btn-sm"
+                @onclick='() => SetTab(" confirmed")'>
+            Confirmed (@_confirmedCount)
+        </button>
+        <button class="btn @(_activeTab == "waitlist" ? "btn-warning" : "btn-outline-warning") btn-sm"
+                @onclick='() => SetTab(" waitlist")'>
+            Waitlist (@_waitlistedCount)
+        </button>
+        <button class="btn @(_activeTab == "cancelled" ? "btn-secondary" : "btn-outline-secondary") btn-sm"
+                @onclick='() => SetTab(" cancelled")'>
+            Cancelled (@_cancelledCount)
+        </button>
+    </div>
+
+    @if (_activeTab == "confirmed")
+    {
+        @if (_confirmed.Count == 0)
+        {
+            <div class="empty-state">No confirmed registrations yet.</div>
+        }
+        else
+        {
+            <div class="data-card">
+                <table class="table mb-0">
+                    <thead><tr><th>Participant</th><th>Email</th><th>Registered</th><th>Status</th></tr></thead>
+                    <tbody>
+                        @foreach (var reg in _confirmed)
+                        {
+                            <tr>
+                                <td><strong>@(reg.Participant?.FullName ?? $"Participant #{reg.ParticipantId}")</strong></td>
+                                <td>@(reg.Participant?.Email ?? "&mdash;")</td>
+                                <td>@reg.RegistrationDate.ToString("dd MMM yyyy HH:mm")</td>
+                                <td><span class="badge bg-success">Confirmed</span></td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    }
+    else if (_activeTab == "waitlist")
+    {
+        @if (_waitlisted.Count == 0)
+        {
+            <div class="empty-state">No one on the waitlist.</div>
+        }
+        else
+        {
+            <div class="data-card">
+                <table class="table mb-0">
+                    <thead><tr><th>Position</th><th>Participant</th><th>Email</th><th>Registered</th><th></th></tr></thead>
+                    <tbody>
+                        @for (int i = 0; i < _waitlisted.Count; i++)
+                        {
+                            var reg = _waitlisted[i];
+                            <tr>
+                                <td><strong>#@(i + 1)</strong></td>
+                                <td>@(reg.Participant?.FullName ?? $"Participant #{reg.ParticipantId}")</td>
+                                <td>@(reg.Participant?.Email ?? "&mdash;")</td>
+                                <td>@reg.RegistrationDate.ToString("dd MMM yyyy HH:mm")</td>
+                                <td>
+                                    <button class="btn btn-sm btn-success" @onclick="() => Promote(reg.Id)">
+                                        Promote
+                                    </button>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    }
+    else if (_activeTab == "cancelled")
+    {
+        @if (_cancelled.Count == 0)
+        {
+            <div class="empty-state">No cancelled registrations.</div>
+        }
+        else
+        {
+            <div class="data-card">
+                <table class="table mb-0">
+                    <thead><tr><th>Participant</th><th>Email</th><th>Registered</th><th>Status</th></tr></thead>
+                    <tbody>
+                        @foreach (var reg in _cancelled)
+                        {
+                            <tr>
+                                <td>@(reg.Participant?.FullName ?? $"Participant #{reg.ParticipantId}")</td>
+                                <td>@(reg.Participant?.Email ?? "&mdash;")</td>
+                                <td>@reg.RegistrationDate.ToString("dd MMM yyyy HH:mm")</td>
+                                <td><span class="badge bg-secondary">Cancelled</span></td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    }
+}
+
+<ConfirmDialog Visible="_showConfirm"
+               Message="@($"Delete event '{_event?.Name}'? All registrations will also be deleted.")"
+               OnConfirm="DeleteConfirmed"
+               OnCancel="@(() => _showConfirm = false)" />
+
+@code {
+    [Parameter] public int Id { get; set; }
+
+    private Event? _event;
+    private bool _isLoading = true;
+    private string? _errorMessage;
+    private string? _successMessage;
+    private bool _showConfirm;
+
+    private string _activeTab = "confirmed";
+
+    private List<Registration> _confirmed = new();
+    private List<Registration> _waitlisted = new();
+    private List<Registration> _cancelled = new();
+
+    private int _confirmedCount => _confirmed.Count;
+    private int _waitlistedCount => _waitlisted.Count;
+    private int _cancelledCount => _cancelled.Count;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadData();
+    }
+
+    private async Task LoadData()
+    {
+        _isLoading = true;
+        _event = await EventService.GetEventByIdAsync(Id);
+
+        if (_event is not null)
+        {
+            var allRegs = await RegistrationService.GetAllRegistrationsForEventAsync(Id);
+            _confirmed = allRegs.Where(r => r.Status == RegistrationStatus.Confirmed).ToList();
+            _waitlisted = allRegs.Where(r => r.Status == RegistrationStatus.Waitlisted)
+                                 .OrderBy(r => r.RegistrationDate).ToList();
+            _cancelled = allRegs.Where(r => r.Status == RegistrationStatus.Cancelled).ToList();
+
+            if (_confirmed.Count == 0 && _waitlisted.Count > 0)
+                _activeTab = "waitlist";
+        }
+
+        _isLoading = false;
+    }
+
+    private void SetTab(string tab) => _activeTab = tab;
+
+    private async Task Promote(int registrationId)
+    {
+        try
+        {
+            await RegistrationService.PromoteFromWaitlistAsync(registrationId);
+            _successMessage = "Participant promoted from waitlist to confirmed.";
+            await LoadData();
+        }
+        catch (Exception)
+        {
+            _errorMessage = "Error promoting participant.";
+        }
+    }
+
+    private void AskDeleteEvent()
+    {
+        _showConfirm = true;
+    }
+
+    private async Task DeleteConfirmed()
+    {
+        try
+        {
+            if (_event is not null)
+                await EventService.DeleteEventAsync(_event.Id);
+
+            _showConfirm = false;
+            NavigationManager.NavigateTo("/admin/events");
+        }
+        catch (Exception)
+        {
+            _showConfirm = false;
+            _errorMessage = "Error deleting event.";
+        }
+    }
+}

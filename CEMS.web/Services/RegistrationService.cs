@@ -1,49 +1,34 @@
-﻿using CEMS.Web.Data.Repositories.Interfaces;
+﻿using System.Collections.Concurrent;
+using CEMS.Web.Data.Repositories.Interfaces;
 using CEMS.Web.Exceptions;
 using CEMS.Web.Models.Domain;
 using CEMS.Web.Models.Domain.Enums;
 using CEMS.Web.Services.Events;
 using CEMS.Web.Services.Interfaces;
+using CEMS.Web.Services.Observers;
+using Microsoft.EntityFrameworkCore;
 
 namespace CEMS.Web.Services;
 
-/// <summary>
-/// RegistrationService — PRD Sections 8.1, 8.5, and 9.
-///
-/// Section 8.1 — Queue[Registration] waitlist:
-///   Register:  Confirmed if capacity free, else Waitlisted if waitlist free, else throws.
-///   Cancel:    Frees a Confirmed seat → dequeues oldest Waitlisted → promotes to Confirmed.
-///
-/// Section 8.5 — Observer hook:
-///   Raises RegistrationStatusChanged (a real C# event + EventHandler[T]) after every
-///   status change so NotificationObserver and RegistrationAuditObserver can react.
-///
-/// Section 9 — Exception handling:
-///   SemaphoreSlim(1,1) guards RegisterAsync so two simultaneous requests for the last
-///   seat cannot both see "capacity free" and both confirm — one will waitlist/throw.
-///   try-catch-finally ensures the semaphore is always released.
-/// </summary>
 public class RegistrationService : IRegistrationService
 {
     private readonly IRegistrationRepository _regRepo;
     private readonly IEventRepository _eventRepo;
 
-    // Section 9 — one permit: only one thread at a time runs the capacity-check + insert
-    private static readonly SemaphoreSlim _lock = new SemaphoreSlim(1, 1);
+    private static readonly ConcurrentDictionary<int, SemaphoreSlim> _eventLocks = new();
 
     public RegistrationService(
         IRegistrationRepository regRepo,
-        IEventRepository eventRepo)
+        IEventRepository eventRepo,
+        IEnumerable<IRegistrationObserver> observers)
     {
         _regRepo = regRepo;
         _eventRepo = eventRepo;
+
+        foreach (var observer in observers)
+            RegistrationStatusChanged += observer.OnRegistrationStatusChanged;
     }
 
-    // ── Section 8.5 — Observer event ──────────────────────────────────────
-    /// <summary>
-    /// Raised after every registration status change.
-    /// NotificationObserver and RegistrationAuditObserver subscribe to this in Program.cs.
-    /// </summary>
     public event EventHandler<RegistrationStatusChangedEventArgs>? RegistrationStatusChanged;
 
     private void RaiseStatusChanged(
@@ -58,15 +43,18 @@ public class RegistrationService : IRegistrationService
             reg, oldStatus, newStatus, participantName, eventName));
     }
 
-    // ── Section 8.1 + Section 9 — Register ───────────────────────────────
     public async Task<Registration> RegisterAsync(int participantId, int eventId)
     {
-        // Section 9 — acquire the semaphore before any capacity check
-        await _lock.WaitAsync();
+        if (participantId <= 0)
+            throw new ArgumentException("Participant ID must be a positive integer.", nameof(participantId));
+        if (eventId <= 0)
+            throw new ArgumentException("Event ID must be a positive integer.", nameof(eventId));
+
+        var gate = _eventLocks.GetOrAdd(eventId, _ => new SemaphoreSlim(1, 1));
+        await gate.WaitAsync();
 
         try
         {
-            // Step 1 — duplicate check
             Registration? existing =
                 await _regRepo.GetActiveRegistrationAsync(participantId, eventId);
 
@@ -74,11 +62,9 @@ public class RegistrationService : IRegistrationService
                 throw new DuplicateRegistrationException(
                     $"Participant {participantId} already has an active registration for event {eventId}.");
 
-            // Step 2 — load event
             Event ev = await _eventRepo.GetByIdWithDetailsAsync(eventId)
                 ?? throw new NotFoundException($"Event {eventId} not found.");
 
-            // Step 3 — count current confirmed registrations
             int confirmedCount =
                 await _regRepo.CountByStatusAsync(eventId, RegistrationStatus.Confirmed);
 
@@ -86,15 +72,12 @@ public class RegistrationService : IRegistrationService
 
             if (confirmedCount < ev.Capacity)
             {
-                // Step 4a — seat available: confirm immediately
                 reg = new Registration(participantId, eventId, RegistrationStatus.Confirmed);
                 await _regRepo.AddAsync(reg);
-
                 RaiseStatusChanged(reg, RegistrationStatus.Confirmed, RegistrationStatus.Confirmed);
             }
             else if (ev.AllowWaitlist)
             {
-                // Step 5a — no confirmed seat, check waitlist capacity
                 int waitlistedCount =
                     await _regRepo.CountByStatusAsync(eventId, RegistrationStatus.Waitlisted);
 
@@ -102,34 +85,33 @@ public class RegistrationService : IRegistrationService
                     throw new WaitlistFullException(
                         $"Event {eventId} waitlist is full ({ev.WaitlistCapacity} slots).");
 
-                // Step 5b — add to waitlist
                 reg = new Registration(participantId, eventId, RegistrationStatus.Waitlisted);
                 await _regRepo.AddAsync(reg);
-
                 RaiseStatusChanged(reg, RegistrationStatus.Waitlisted, RegistrationStatus.Waitlisted);
             }
             else
             {
-                // Step 6 — full, no waitlist allowed
                 throw new EventFullException(
                     $"Event {eventId} is full and does not allow waitlisting.");
             }
 
             return reg;
         }
-        catch (Exception)
+        catch (DbUpdateException ex)
         {
-            // Re-throw — finally still runs to release the semaphore
+            throw new NotFoundException(
+                "Could not save registration — the event or participant may no longer exist.", ex);
+        }
+        catch
+        {
             throw;
         }
         finally
         {
-            // Section 9 — always release, even if an exception was thrown
-            _lock.Release();
+            gate.Release();
         }
     }
 
-    // ── Section 8.1 — Cancel + promote from Queue ────────────────────────
     public async Task CancelAsync(int registrationId)
     {
         Registration reg = await _regRepo.GetByIdAsync(registrationId)
@@ -137,16 +119,13 @@ public class RegistrationService : IRegistrationService
 
         RegistrationStatus oldStatus = reg.Status;
 
-        // Mark the registration cancelled
         reg.SetStatus(RegistrationStatus.Cancelled);
         await _regRepo.UpdateAsync(reg);
 
         RaiseStatusChanged(reg, oldStatus, RegistrationStatus.Cancelled);
 
-        // Only promote from waitlist if a CONFIRMED seat was freed
         if (oldStatus == RegistrationStatus.Confirmed)
         {
-            // Load waitlisted registrations oldest-first → feed into Queue<T> — PRD Section 8.1
             List<Registration> waitlisted =
                 await _regRepo.GetWaitlistedOrderedAsync(reg.EventId);
 
@@ -154,20 +133,39 @@ public class RegistrationService : IRegistrationService
 
             if (waitlistQueue.Count > 0)
             {
-                // Dequeue the first person in line
                 Registration promoted = waitlistQueue.Dequeue();
-
                 RegistrationStatus beforePromotion = promoted.Status;
                 promoted.SetStatus(RegistrationStatus.Confirmed);
                 await _regRepo.UpdateAsync(promoted);
-
-                // Notify observers of the promotion
                 RaiseStatusChanged(promoted, beforePromotion, RegistrationStatus.Confirmed);
             }
         }
     }
 
-    // ── Read helpers (used by Facade + components) ────────────────────────
+    public async Task PromoteFromWaitlistAsync(int registrationId)
+    {
+        Registration reg = await _regRepo.GetByIdAsync(registrationId)
+            ?? throw new NotFoundException($"Registration {registrationId} not found.");
+
+        if (reg.Status != RegistrationStatus.Waitlisted)
+            throw new InvalidOperationException("Only waitlisted registrations can be manually promoted.");
+
+        RegistrationStatus oldStatus = reg.Status;
+        reg.SetStatus(RegistrationStatus.Confirmed);
+        await _regRepo.UpdateAsync(reg);
+        RaiseStatusChanged(reg, oldStatus, RegistrationStatus.Confirmed);
+    }
+
+    public async Task<List<Registration>> GetWaitlistForEventAsync(int eventId)
+    {
+        return await _regRepo.GetWaitlistedOrderedAsync(eventId);
+    }
+
+    public async Task<List<Registration>> GetAllRegistrationsForEventAsync(int eventId)
+    {
+        return await _regRepo.GetAllForEventAsync(eventId);
+    }
+
     public async Task<List<Registration>> GetByParticipantIdAsync(int participantId)
         => await _regRepo.GetByParticipantIdAsync(participantId);
 

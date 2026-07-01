@@ -1,8 +1,8 @@
 {
   "version": 2,
-  "dgSpecHash": "TLzqOkYiFUQ=",
+  "dgSpecHash": "I50s/+qeRoc=",
   "success": true,
-  "projectFilePath": "D:\\CollegeWorks\\CET254 - Advanced Programming\\CSharpClass\\CEMS\\CEMS.Tests\\CEMS.Tests.csproj",
+  "projectFilePath": "D:\\CollegeWorks\\CET254 - Advanced Programming\\CEMS\\CEMS.Tests\\CEMS.Tests.csproj",
   "expectedPackageFiles": [
     "C:\\Users\\DELL\\.nuget\\packages\\anglesharp\\1.4.0\\anglesharp.1.4.0.nupkg.sha512",
     "C:\\Users\\DELL\\.nuget\\packages\\anglesharp.css\\1.0.0-beta.157\\anglesharp.css.1.0.0-beta.157.nupkg.sha512",

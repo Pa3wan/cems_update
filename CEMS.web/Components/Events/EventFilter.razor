@@ -9,18 +9,25 @@
 <div class="card p-3 mb-4">
     <h6 class="mb-3">Filter Events</h6>
     <div class="row g-2">
-        <div class="col-md-3">
+        <div class="col-md-2">
             <label class="form-label">Keyword</label>
             <input type="text" class="form-control" placeholder="Search..."
                    value="@_filter.Keyword"
                    @onchange="OnKeywordChanged" />
         </div>
 
-        <div class="col-md-3">
+        <div class="col-md-2">
             <label class="form-label">Date From</label>
             <input type="date" class="form-control"
                    value="@(_filter.DateFrom.HasValue ? _filter.DateFrom.Value.ToString("yyyy-MM-dd") : "")"
                    @onchange="OnDateFromChanged" />
+        </div>
+
+        <div class="col-md-2">
+            <label class="form-label">Date To</label>
+            <input type="date" class="form-control"
+                   value="@(_filter.DateTo.HasValue ? _filter.DateTo.Value.ToString("yyyy-MM-dd") : "")"
+                   @onchange="OnDateToChanged" />
         </div>
 
         <div class="col-md-3">
@@ -40,7 +47,7 @@
                 <option value="">All Activities</option>
                 @foreach (var activity in _activities)
                 {
-                    <option value="@activity.Id">@activity.Name</option>
+                    <option value="@activity.Id">@activity.Name (@activity.Type)</option>
                 }
             </select>
         </div>
@@ -73,6 +80,14 @@
     private async Task OnDateFromChanged(ChangeEventArgs e)
     {
         _filter.DateFrom = string.IsNullOrEmpty(e.Value?.ToString())
+            ? null
+            : DateTime.Parse(e.Value!.ToString()!);
+        await OnFilterChanged.InvokeAsync(_filter);
+    }
+
+    private async Task OnDateToChanged(ChangeEventArgs e)
+    {
+        _filter.DateTo = string.IsNullOrEmpty(e.Value?.ToString())
             ? null
             : DateTime.Parse(e.Value!.ToString()!);
         await OnFilterChanged.InvokeAsync(_filter);

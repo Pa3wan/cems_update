@@ -1,8 +1,15 @@
 ﻿@namespace CEMS.web.Components.Admin.Participants
 @using CEMS.Web.Models.Domain
+@using CEMS.Web.Models.Domain.Enums
+@using CEMS.Web.Models.ViewModels
 @using CEMS.Web.Data.Repositories.Interfaces
+@using CEMS.Web.Services.Interfaces
+@using CEMS.Web.Mappers
 @using CEMS.web.Components.Shared
+@using Microsoft.AspNetCore.Components.Authorization
 @inject IParticipantRepository ParticipantRepository
+@inject IRegistrationService RegistrationService
+@inject AuthenticationStateProvider AuthenticationStateProvider
 @rendermode InteractiveServer
 
 <div class="admin-toolbar">
@@ -11,6 +18,90 @@
 
 <ErrorAlert Message="@_errorMessage" OnDismiss="@(() => _errorMessage = null)" />
 
+@if (!string.IsNullOrEmpty(_successMessage))
+{
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
+        @_successMessage
+        <button type="button" class="btn-close" @onclick="() => _successMessage = null"></button>
+    </div>
+}
+
+@* ── Edit Form ───────────────────────────────────────────────────────── *@
+@if (_showEditForm && _editingParticipant is not null)
+{
+    <div class="card p-3 mb-4">
+        <h6>Edit Participant</h6>
+        <EditForm Model="_editModel" OnValidSubmit="SaveEdit">
+            <DataAnnotationsValidator />
+
+            <div class="mb-3">
+                <label class="form-label">Full Name</label>
+                <InputText @bind-Value="_editModel.FullName" class="form-control" />
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label">Email</label>
+                <InputText @bind-Value="_editModel.Email" class="form-control" />
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label">Phone Number</label>
+                <InputText @bind-Value="_editModel.PhoneNumber" class="form-control" />
+            </div>
+
+            <button type="submit" class="btn btn-success me-2">Save</button>
+            <button type="button" class="btn btn-secondary" @onclick="CancelEdit">Cancel</button>
+        </EditForm>
+    </div>
+}
+
+@* ── View Registrations Panel ────────────────────────────────────────── *@
+@if (_showRegistrations && _viewingParticipant is not null)
+{
+    <div class="card p-3 mb-4">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h6 class="mb-0">Registrations for @_viewingParticipant.FullName</h6>
+            <button class="btn btn-sm btn-outline-secondary" @onclick="CloseRegistrations">Close</button>
+        </div>
+
+        @if (_participantRegistrations.Count == 0)
+        {
+            <p class="text-muted"><em>No registrations.</em></p>
+        }
+        else
+        {
+            <table class="table table-sm mb-0">
+                <thead>
+                    <tr><th>Event</th><th>Date</th><th>Status</th><th>Registered</th></tr>
+                </thead>
+                <tbody>
+                    @foreach (var reg in _participantRegistrations)
+                    {
+                        <tr>
+                            <td>@reg.EventName</td>
+                            <td>@reg.EventDate.ToString("dd MMM yyyy")</td>
+                            <td>
+                                @{
+                                    var (cls, txt) = reg.Status switch
+                                    {
+                                        RegistrationStatus.Confirmed => ("bg-success", "Confirmed"),
+                                        RegistrationStatus.Waitlisted => ("bg-warning text-dark", "Waitlisted"),
+                                        RegistrationStatus.Cancelled => ("bg-secondary", "Cancelled"),
+                                        _ => ("bg-secondary", reg.Status.ToString())
+                                    };
+                                }
+                                <span class="badge @cls">@txt</span>
+                            </td>
+                            <td>@reg.RegisteredAt.ToString("dd MMM yyyy")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        }
+    </div>
+}
+
+@* ── Participant Table ───────────────────────────────────────────────── *@
 @if (_participants is null)
 {
     <p class="text-muted"><em>Loading...</em></p>
@@ -29,7 +120,7 @@ else
                     <th>Email</th>
                     <th>Phone</th>
                     <th>Joined</th>
-                    <th style="width:60px;"></th>
+                    <th style="width:160px;"></th>
                 </tr>
             </thead>
             <tbody>
@@ -41,6 +132,12 @@ else
                         <td>@participant.PhoneNumber</td>
                         <td class="text-muted">@participant.CreatedAt.ToString("dd MMM yyyy")</td>
                         <td>
+                            <button class="icon-btn me-1" title="View Registrations" @onclick="() => ViewRegistrations(participant)">
+                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" /><circle cx="12" cy="12" r="3" /></svg>
+                            </button>
+                            <button class="icon-btn me-1" title="Edit" @onclick="() => ShowEditForm(participant)">
+                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" /><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" /></svg>
+                            </button>
                             <button class="icon-btn icon-btn--danger" title="Delete" @onclick="() => AskDelete(participant)">
                                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18" /><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" /><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" /></svg>
                             </button>
@@ -60,8 +157,32 @@ else
 @code {
     private List<Participant>? _participants;
     private bool _showConfirm;
+    private bool _showEditForm;
+    private bool _showRegistrations;
     private string? _errorMessage;
+    private string? _successMessage;
     private Participant? _participantToDelete;
+    private Participant? _editingParticipant;
+    private Participant? _viewingParticipant;
+    private List<RegistrationViewModel> _participantRegistrations = new();
+
+    // Edit form model
+    private class EditParticipantModel
+    {
+        [System.ComponentModel.DataAnnotations.Required]
+        [System.ComponentModel.DataAnnotations.StringLength(150)]
+        public string FullName { get; set; } = string.Empty;
+
+        [System.ComponentModel.DataAnnotations.Required]
+        [System.ComponentModel.DataAnnotations.EmailAddress]
+        public string Email { get; set; } = string.Empty;
+
+        [System.ComponentModel.DataAnnotations.Required]
+        [System.ComponentModel.DataAnnotations.Phone]
+        public string PhoneNumber { get; set; } = string.Empty;
+    }
+
+    private EditParticipantModel _editModel = new();
 
     protected override async Task OnInitializedAsync()
     {
@@ -73,6 +194,70 @@ else
         _participants = await ParticipantRepository.GetAllAsync();
     }
 
+    // ── View Registrations ───────────────────────────────────────────────
+    private async Task ViewRegistrations(Participant participant)
+    {
+        _viewingParticipant = participant;
+        _showRegistrations = true;
+        _showEditForm = false;
+
+        var regs = await RegistrationService.GetByParticipantIdAsync(participant.Id);
+        _participantRegistrations = regs.Select(RegistrationMapper.ToViewModel).ToList();
+    }
+
+    private void CloseRegistrations()
+    {
+        _showRegistrations = false;
+        _viewingParticipant = null;
+    }
+
+    // ── Edit ─────────────────────────────────────────────────────────────
+    private void ShowEditForm(Participant participant)
+    {
+        _editingParticipant = participant;
+        _editModel = new EditParticipantModel
+        {
+            FullName = participant.FullName,
+            Email = participant.Email,
+            PhoneNumber = participant.PhoneNumber
+        };
+        _showEditForm = true;
+        _showRegistrations = false;
+        _errorMessage = null;
+    }
+
+    private void CancelEdit()
+    {
+        _showEditForm = false;
+        _editingParticipant = null;
+    }
+
+    private async Task SaveEdit()
+    {
+        if (_editingParticipant is null) return;
+
+        try
+        {
+            // Use reflection to update protected setters — matches the domain model pattern
+            typeof(Participant).GetProperty("FullName")!.SetValue(_editingParticipant, _editModel.FullName);
+
+            // Email update via the base class
+            typeof(AppUser).GetProperty("Email")!.SetValue(_editingParticipant, _editModel.Email);
+            typeof(Participant).GetProperty("PhoneNumber")!.SetValue(_editingParticipant, _editModel.PhoneNumber);
+
+            await ParticipantRepository.UpdateAsync(_editingParticipant);
+            _successMessage = $"Participant '{_editModel.FullName}' updated.";
+            _showEditForm = false;
+            _editingParticipant = null;
+            await LoadParticipants();
+        }
+        catch (Exception ex)
+        {
+            _errorMessage = $"Error updating participant: {ex.Message}";
+        }
+    }
+
+    // ── Delete ───────────────────────────────────────────────────────────
     private void AskDelete(Participant participant)
     {
         _participantToDelete = participant;
@@ -88,6 +273,7 @@ else
 
             _showConfirm = false;
             _participantToDelete = null;
+            _successMessage = "Participant deleted.";
             await LoadParticipants();
         }
         catch (Exception ex)

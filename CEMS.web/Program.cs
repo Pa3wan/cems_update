@@ -55,34 +55,16 @@ builder.Services.AddScoped<IRegistrationService, RegistrationService>();
 // Observer stores (Singleton)
 builder.Services.AddSingleton<IAuditLogStore, AuditLogStore>();
 builder.Services.AddSingleton<INotificationStore, NotificationStore>();
-builder.Services.AddSingleton<NotificationObserver>();
-builder.Services.AddSingleton<RegistrationAuditObserver>();
+// Observers registered as IRegistrationObserver collection —
+// RegistrationService subscribes them in its constructor via IEnumerable<IRegistrationObserver>
+builder.Services.AddSingleton<IRegistrationObserver, NotificationObserver>();
+builder.Services.AddSingleton<IRegistrationObserver, RegistrationAuditObserver>();
 
 // Facade + Navigation
 builder.Services.AddScoped<IEventDetailsFacade, EventDetailsFacade>();
 builder.Services.AddScoped<IBrowseHistoryService, BrowseHistoryService>();
 
 var app = builder.Build();
-
-// Observer middleware — PRD Section 8.5
-app.Use(async (context, next) =>
-{
-    var regService = context.RequestServices
-        .GetRequiredService<IRegistrationService>() as RegistrationService;
-
-    if (regService != null)
-    {
-        var notificationObserver = context.RequestServices
-            .GetRequiredService<NotificationObserver>();
-        var auditObserver = context.RequestServices
-            .GetRequiredService<RegistrationAuditObserver>();
-
-        regService.RegistrationStatusChanged += notificationObserver.OnRegistrationStatusChanged;
-        regService.RegistrationStatusChanged += auditObserver.OnRegistrationStatusChanged;
-    }
-
-    await next();
-});
 
 if (!app.Environment.IsDevelopment())
 {

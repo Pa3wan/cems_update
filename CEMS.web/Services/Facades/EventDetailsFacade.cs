@@ -23,6 +23,18 @@ public class EventDetailsFacade : IEventDetailsFacade
 
         var eventVm = EventMapper.ToViewModel(@event);
 
+        // Call GetAgendaAsync to demonstrate Facade orchestrating the LinkedList subsystem
+        try
+        {
+            var agenda = await _eventService.GetEventAgendaAsync(eventId);
+            eventVm.Activities = agenda.Select(ActivityMapper.ToViewModel).ToList();
+            eventVm.SelectedActivityIds = agenda.Select(a => a.Id).ToList();
+        }
+        catch
+        {
+            // If agenda call fails, keep mapper version — graceful fallback
+        }
+
         var confirmedCount = await _registrationService.GetConfirmedCountAsync(eventId);
         var waitlistedCount = await _registrationService.GetWaitlistedCountAsync(eventId);
 

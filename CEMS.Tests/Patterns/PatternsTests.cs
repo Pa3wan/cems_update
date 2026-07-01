@@ -77,18 +77,13 @@ public class PatternsTests
     {
         // Arrange
         var factory = new UserFactory();
-        var invalidRole = (UserRole)999; // not a defined enum value
+        var invalidRole = (UserRole)999; 
 
         // Act & Assert
         Assert.Throws<ArgumentOutOfRangeException>(() =>
             factory.CreateUser("Name", "email@cems.local", "Pass1!", invalidRole));
     }
 
-    // ════════════════════════════════════════════════════════════════════
-    // EventDetailsFacade — Tests 62-64
-    // ════════════════════════════════════════════════════════════════════
-
-    // ── Test 62 ──────────────────────────────────────────────────────────
     [Fact]
     public async Task GetEventDetails_EventNotFound_ReturnsNull()
     {

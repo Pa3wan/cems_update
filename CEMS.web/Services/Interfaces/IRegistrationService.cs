@@ -10,4 +10,7 @@ public interface IRegistrationService
     Task<List<Registration>> GetByParticipantIdAsync(int participantId);
     Task<int> GetConfirmedCountAsync(int eventId);
     Task<int> GetWaitlistedCountAsync(int eventId);
+    Task<List<Registration>> GetWaitlistForEventAsync(int eventId);
+    Task<List<Registration>> GetAllRegistrationsForEventAsync(int eventId);
+    Task PromoteFromWaitlistAsync(int registrationId);
 }

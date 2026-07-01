@@ -1,5 +1,6 @@
 ﻿@namespace CEMS.web.Components.Admin.Events
 @using CEMS.Web.Models.Domain
+@using CEMS.Web.Models.Domain.Enums
 @using CEMS.Web.Services.Interfaces
 @using CEMS.web.Components.Shared
 @inject IEventService EventService
@@ -7,10 +8,18 @@
 
 <div class="admin-toolbar">
     <h4>Events <span class="count-pill">@(_events?.Count ?? 0)</span></h4>
-    <a href="/admin/events/create" class="btn btn-primary">+ Add Event</a>
+    <a href="/admin/events/create" class="btn btn-primary btn-sm">+ Create Event</a>
 </div>
 
 <ErrorAlert Message="@_errorMessage" OnDismiss="@(() => _errorMessage = null)" />
+
+@if (!string.IsNullOrEmpty(_successMessage))
+{
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
+        @_successMessage
+        <button type="button" class="btn-close" @onclick="() => _successMessage = null"></button>
+    </div>
+}
 
 @if (_events is null)
 {
@@ -18,30 +27,70 @@
 }
 else if (!_events.Any())
 {
-    <div class="empty-state">No events yet. Create your first one above.</div>
+    <div class="empty-state">No events yet. <a href="/admin/events/create">Create one</a>.</div>
 }
 else
 {
-    <div class="row g-4">
-        @foreach (var ev in _events)
-        {
-            <div class="col-md-6 col-lg-4">
-                <div class="event-card">
-                    <div class="event-card__date">@ev.EventDate.ToString("ddd dd MMM yyyy")</div>
-                    <div class="event-card__title">@ev.Name</div>
-                    <div class="event-card__meta">@ev.StartTime.ToString(@"hh\:mm") &ndash; @ev.EndTime.ToString(@"hh\:mm")</div>
-                    <div class="event-card__meta">Capacity: @ev.Capacity</div>
-                    <div class="event-card__meta">@(ev.AllowWaitlist ? $"Waitlist: max {ev.WaitlistCapacity}" : "No waitlist")</div>
+    <div class="data-card">
+        <table class="table mb-0">
+            <thead>
+                <tr>
+                    <th>Event</th>
+                    <th>Date</th>
+                    <th>Confirmed</th>
+                    <th>Waitlist</th>
+                    <th style="width:120px;"></th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var ev in _events)
+                {
+                    var confirmedCount = ev.Registrations.Count(r => r.Status == RegistrationStatus.Confirmed);
+                    var waitlistedCount = ev.Registrations.Count(r => r.Status == RegistrationStatus.Waitlisted);
+                    var isFull = confirmedCount >= ev.Capacity;
 
-                    <div class="event-card__footer d-flex gap-2">
-                        <a href="/admin/events/edit/@ev.Id" class="btn btn-sm btn-primary flex-grow-1">Edit</a>
-                        <button class="icon-btn icon-btn--danger" title="Delete" @onclick="() => AskDelete(ev)">
-                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18" /><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" /><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" /></svg>
-                        </button>
-                    </div>
-                </div>
-            </div>
-        }
+                    <tr>
+                        <td>
+                            <a href="/admin/events/detail/@ev.Id" class="text-decoration-none">
+                                <strong>@ev.Name</strong>
+                            </a>
+                            <br /><small class="text-muted">@ev.StartTime.ToString(@"hh\:mm") &ndash; @ev.EndTime.ToString(@"hh\:mm")</small>
+                        </td>
+                        <td>@ev.EventDate.ToString("dd MMM yyyy")</td>
+                        <td>
+                            <span class="@(isFull ? "text-danger fw-bold" : "")">@confirmedCount/@ev.Capacity</span>
+                        </td>
+                        <td>
+                            @if (ev.AllowWaitlist)
+                            {
+                                @if (waitlistedCount > 0)
+                                {
+                                    <a href="/admin/events/detail/@ev.Id" class="badge bg-warning text-dark text-decoration-none">
+                                        @waitlistedCount waitlisted &mdash; View
+                                    </a>
+                                }
+                                else
+                                {
+                                    <span class="text-muted">0/@ev.WaitlistCapacity</span>
+                                }
+                            }
+                            else
+                            {
+                                <span class="text-muted">Disabled</span>
+                            }
+                        </td>
+                        <td>
+                            <a href="/admin/events/edit/@ev.Id" class="icon-btn me-1" title="Edit">
+                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" /><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" /></svg>
+                            </a>
+                            <button class="icon-btn icon-btn--danger" title="Delete" @onclick="() => AskDelete(ev)">
+                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18" /><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" /><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" /></svg>
+                            </button>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
     </div>
 }
 
@@ -54,6 +103,7 @@ else
     private List<Event>? _events;
     private bool _showConfirm;
     private string? _errorMessage;
+    private string? _successMessage;
     private Event? _eventToDelete;
 
     protected override async Task OnInitializedAsync()
@@ -81,12 +131,13 @@ else
 
             _showConfirm = false;
             _eventToDelete = null;
+            _successMessage = "Event deleted.";
             await LoadEvents();
         }
-        catch (Exception ex)
+        catch (Exception)
         {
             _showConfirm = false;
-            _errorMessage = $"Error deleting event: {ex.Message}";
+            _errorMessage = "Error deleting event.";
         }
     }
 }

@@ -10,7 +10,6 @@ public class BrowseHistoryService : IBrowseHistoryService
 
     public void Push(int eventId)
     {
-        // Skip push if this event is already the current top — avoids double-push on refresh
         if (_history.Count > 0 && _history.Peek() == eventId)
             return;
 
@@ -23,5 +22,13 @@ public class BrowseHistoryService : IBrowseHistoryService
             return null;
 
         return _history.Pop();
+    }
+
+    public int? Peek()
+    {
+        if (_history.Count == 0)
+            return null;
+
+        return _history.Peek();
     }
 }

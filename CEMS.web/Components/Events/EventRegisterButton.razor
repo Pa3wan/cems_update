@@ -1,5 +1,4 @@
 ﻿@namespace CEMS.web.Components.Events
-@using CEMS.Web.Models.Domain
 @using CEMS.Web.Models.Domain.Enums
 @using CEMS.Web.Models.ViewModels
 @using CEMS.Web.Services.Interfaces
@@ -7,9 +6,13 @@
 @inject IRegistrationService RegistrationService
 @rendermode InteractiveServer
 
-@if (_registered)
+@if (_successMessage != null)
 {
-    <span class="badge bg-success fs-6">Registered</span>
+    <div class="alert alert-success mt-2">@_successMessage</div>
+}
+else if (_registered)
+{
+    <span class="badge bg-success fs-6">Registered ✓</span>
 }
 else if (_waitlisted)
 {
@@ -44,6 +47,7 @@ else
 
     private bool _loading;
     private string? _errorMessage;
+    private string? _successMessage;
 
     private bool _registered => ExistingRegistration?.Status == RegistrationStatus.Confirmed;
     private bool _waitlisted => ExistingRegistration?.Status == RegistrationStatus.Waitlisted;
@@ -54,10 +58,17 @@ else
     {
         _loading = true;
         _errorMessage = null;
+        _successMessage = null;
 
         try
         {
-            await RegistrationService.RegisterAsync(ParticipantId, EventId);
+            var result = await RegistrationService.RegisterAsync(ParticipantId, EventId);
+
+            if (result.Status == RegistrationStatus.Confirmed)
+                _successMessage = "You're confirmed! See you there.";
+            else if (result.Status == RegistrationStatus.Waitlisted)
+                _successMessage = "You've been added to the waitlist. We'll notify you if a spot opens up.";
+
             await OnRegistrationChanged.InvokeAsync();
         }
         catch (DuplicateRegistrationException)

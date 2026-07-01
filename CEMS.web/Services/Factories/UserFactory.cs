@@ -4,16 +4,8 @@ using CEMS.Web.Models.Domain.Enums;
 namespace CEMS.Web.Services.Factories;
 
 /// <summary>
-/// Factory pattern (PRD Section 8 — Creational).
-/// Centralises the creation of Admin and Participant objects so no other
-/// class needs to know which concrete type to instantiate or how to hash
-/// the password — they just call CreateUser() with a role.
+/// Factory pattern implementation (PRD Section 8 — Creational).
 /// </summary>
-public interface IUserFactory
-{
-    AppUser CreateUser(string fullName, string email, string plainTextPassword, UserRole role, string phoneNumber = "");
-}
-
 public class UserFactory : IUserFactory
 {
     public AppUser CreateUser(string fullName, string email, string plainTextPassword, UserRole role, string phoneNumber = "")

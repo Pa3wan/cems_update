@@ -1,8 +1,11 @@
 ﻿@page "/"
+@using System.Security.Claims
 @using CEMS.Web.Models.Domain
 @using CEMS.Web.Models.Domain.Enums
 @using CEMS.Web.Services.Interfaces
+@using Microsoft.AspNetCore.Components.Authorization
 @inject IEventService EventService
+@inject AuthenticationStateProvider AuthenticationStateProvider
 @rendermode InteractiveServer
 
 <PageTitle>CEMS — Campus Events</PageTitle>
@@ -12,7 +15,20 @@
         <div class="col-lg-6">
             <h1>Your campus, one programme at a time.</h1>
             <p class="lead">Browse what's on, see who else is going, and reserve your seat — all in one place.</p>
-            <a href="/Account/Login" class="btn btn-primary btn-lg mt-2">Browse what's on</a>
+
+            @if (_isAuthenticated)
+            {
+                <a href="/events" class="btn btn-primary btn-lg mt-2">Browse Events</a>
+
+                @if (_dashboardSummary != null)
+                {
+                    <p class="mt-3 text-muted"><em>@_dashboardSummary</em></p>
+                }
+            }
+            else
+            {
+                <a href="/Account/Login" class="btn btn-primary btn-lg mt-2">Log in to Browse</a>
+            }
         </div>
         <div class="col-lg-6">
             @if (_featured is not null)
@@ -58,9 +74,13 @@
                 </div>
             }
         </div>
-        <p class="text-muted mt-4">
-            <a href="/Account/Login">Log in</a> or <a href="/Account/Register">create an account</a> to register for a seat.
-        </p>
+
+        @if (!_isAuthenticated)
+        {
+            <p class="text-muted mt-4">
+                <a href="/Account/Login">Log in</a> or <a href="/Account/Register">create an account</a> to register for a seat.
+            </p>
+        }
     }
 </section>
 
@@ -68,9 +88,22 @@
     private List<Event> _upcoming = new();
     private Event? _featured;
     private bool _isLoading = true;
+    private bool _isAuthenticated;
+    private string? _dashboardSummary;
 
     protected override async Task OnInitializedAsync()
     {
+        var authState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
+        _isAuthenticated = authState.User.Identity?.IsAuthenticated == true;
+
+        if (_isAuthenticated)
+        {
+            var roleClaim = authState.User.FindFirst(ClaimTypes.Role);
+            _dashboardSummary = roleClaim?.Value == "Admin"
+                ? "Admin — managing community events."
+                : "Participant — browse and register for events.";
+        }
+
         var sorted = await EventService.GetSortedEventsAsync();
         var futureEvents = sorted.Where(e => e.EventDate.Date >= DateTime.Today).ToList();
 

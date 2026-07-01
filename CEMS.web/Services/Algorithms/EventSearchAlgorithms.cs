@@ -95,20 +95,52 @@ public static class EventSearchAlgorithms
     /// Searches Name and Description for a case-insensitive keyword match.
     /// PRD Section 8.2.
     /// </summary>
+
     public static List<Event> LinearKeywordSearch(List<Event> events, string keyword)
     {
         var results = new List<Event>();
-        string lower = keyword.ToLowerInvariant();
 
         foreach (Event ev in events)
         {
-            if (ev.Name.ToLowerInvariant().Contains(lower) ||
-                ev.Description.ToLowerInvariant().Contains(lower))
-            {
-                results.Add(ev);
-            }
-        }
+            bool match = false;
 
+            // Check Name and Description
+            if (ev.Name.IndexOf(keyword, StringComparison.OrdinalIgnoreCase) >= 0 ||
+                ev.Description.IndexOf(keyword, StringComparison.OrdinalIgnoreCase) >= 0)
+            {
+                match = true;
+            }
+
+            // Check Venue names
+            if (!match)
+            {
+                foreach (var evVen in ev.EventVenues)
+                {
+                    if (evVen.Venue?.Name.IndexOf(keyword, StringComparison.OrdinalIgnoreCase) >= 0)
+                    {
+                        match = true;
+                        break;
+                    }
+                }
+            }
+
+            // Check Activity names and types
+            if (!match)
+            {
+                foreach (var evAct in ev.EventActivities)
+                {
+                    if (evAct.Activity?.Name.IndexOf(keyword, StringComparison.OrdinalIgnoreCase) >= 0 ||
+                        evAct.Activity?.Type.IndexOf(keyword, StringComparison.OrdinalIgnoreCase) >= 0)
+                    {
+                        match = true;
+                        break;
+                    }
+                }
+            }
+
+            if (match)
+                results.Add(ev);
+        }
         return results;
     }
 }

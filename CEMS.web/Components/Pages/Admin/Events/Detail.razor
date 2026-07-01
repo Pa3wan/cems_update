@@ -1,0 +1,14 @@
+﻿@page "/admin/events/detail/{Id:int}"
+@namespace CEMS.web.Components.Pages.Admin.Events
+@using CEMS.web.Components.Admin.Events
+@using Microsoft.AspNetCore.Authorization
+@attribute [Authorize(Roles = "Admin")]
+@rendermode InteractiveServer
+
+<PageTitle>Event Details — CEMS</PageTitle>
+
+<EventDetail Id="@Id" />
+
+@code {
+    [Parameter] public int Id { get; set; }
+}

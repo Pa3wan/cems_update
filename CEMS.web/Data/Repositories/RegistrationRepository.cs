@@ -36,8 +36,9 @@ public class RegistrationRepository : IRegistrationRepository
     public async Task<List<Registration>> GetWaitlistedOrderedAsync(int eventId)
     {
         return await _context.Registrations
+            .Include(r => r.Participant)
             .Where(r => r.EventId == eventId && r.Status == RegistrationStatus.Waitlisted)
-            .OrderBy(r => r.RegistrationDate) // one-time DB load only — Queue<T> handles the actual FIFO logic in Step 7c
+            .OrderBy(r => r.RegistrationDate)
             .ToListAsync();
     }
 
@@ -46,6 +47,17 @@ public class RegistrationRepository : IRegistrationRepository
         return await _context.Registrations
             .Include(r => r.Event)
             .Where(r => r.ParticipantId == participantId)
+            .ToListAsync();
+    }
+
+    public async Task<List<Registration>> GetAllForEventAsync(int eventId)
+    {
+        return await _context.Registrations
+            .Include(r => r.Participant)
+            .Where(r => r.EventId == eventId)
+            .OrderByDescending(r => r.Status == RegistrationStatus.Confirmed)
+            .ThenByDescending(r => r.Status == RegistrationStatus.Waitlisted)
+            .ThenBy(r => r.RegistrationDate)
             .ToListAsync();
     }
 

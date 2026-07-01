@@ -20,165 +20,185 @@ build_property.TargetFrameworkVersion = v10.0
 build_property.EntryPointFilePath = 
 build_property.RootNamespace = CEMS.web
 build_property.RootNamespace = CEMS.web
-build_property.ProjectDir = D:\CollegeWorks\CET254 - Advanced Programming\CSharpClass\CEMS\CEMS.web\
+build_property.ProjectDir = D:\CollegeWorks\CET254 - Advanced Programming\CEMS\CEMS.web\
 build_property.EnableComHosting = 
 build_property.EnableGeneratedComInterfaceComImportInterop = 
 build_property.RazorLangVersion = 10.0
 build_property.SupportLocalizedComponentNames = 
 build_property.GenerateRazorMetadataSourceChecksumAttributes = 
-build_property.MSBuildProjectDirectory = D:\CollegeWorks\CET254 - Advanced Programming\CSharpClass\CEMS\CEMS.web
+build_property.MSBuildProjectDirectory = D:\CollegeWorks\CET254 - Advanced Programming\CEMS\CEMS.web
 build_property._RazorSourceGeneratorDebug = 
 build_property.EffectiveAnalysisLevelStyle = 10.0
 build_property.EnableCodeStyleSeverity = 
 
-[D:/CollegeWorks/CET254 - Advanced Programming/CSharpClass/CEMS/CEMS.web/Components/Admin/Activities/ActivityList.razor]
+[D:/CollegeWorks/CET254 - Advanced Programming/CEMS/CEMS.web/Components/Admin/Activities/ActivityList.razor]
 build_metadata.AdditionalFiles.TargetPath = Q29tcG9uZW50c1xBZG1pblxBY3Rpdml0aWVzXEFjdGl2aXR5TGlzdC5yYXpvcg==
 build_metadata.AdditionalFiles.CssScope = 
 
-[D:/CollegeWorks/CET254 - Advanced Programming/CSharpClass/CEMS/CEMS.web/Components/Admin/Events/EventEditor.razor]
+[D:/CollegeWorks/CET254 - Advanced Programming/CEMS/CEMS.web/Components/Admin/Dashboard.razor]
+build_metadata.AdditionalFiles.TargetPath = Q29tcG9uZW50c1xBZG1pblxEYXNoYm9hcmQucmF6b3I=
+build_metadata.AdditionalFiles.CssScope = 
+
+[D:/CollegeWorks/CET254 - Advanced Programming/CEMS/CEMS.web/Components/Admin/Events/EventDetail.razor]
+build_metadata.AdditionalFiles.TargetPath = Q29tcG9uZW50c1xBZG1pblxFdmVudHNcRXZlbnREZXRhaWwucmF6b3I=
+build_metadata.AdditionalFiles.CssScope = 
+
+[D:/CollegeWorks/CET254 - Advanced Programming/CEMS/CEMS.web/Components/Admin/Events/EventEditor.razor]
 build_metadata.AdditionalFiles.TargetPath = Q29tcG9uZW50c1xBZG1pblxFdmVudHNcRXZlbnRFZGl0b3IucmF6b3I=
 build_metadata.AdditionalFiles.CssScope = 
 
-[D:/CollegeWorks/CET254 - Advanced Programming/CSharpClass/CEMS/CEMS.web/Components/Admin/Events/EventList.razor]
+[D:/CollegeWorks/CET254 - Advanced Programming/CEMS/CEMS.web/Components/Admin/Events/EventList.razor]
 build_metadata.AdditionalFiles.TargetPath = Q29tcG9uZW50c1xBZG1pblxFdmVudHNcRXZlbnRMaXN0LnJhem9y
 build_metadata.AdditionalFiles.CssScope = 
 
-[D:/CollegeWorks/CET254 - Advanced Programming/CSharpClass/CEMS/CEMS.web/Components/Admin/Participants/ParticipantList.razor]
+[D:/CollegeWorks/CET254 - Advanced Programming/CEMS/CEMS.web/Components/Admin/Participants/ParticipantList.razor]
 build_metadata.AdditionalFiles.TargetPath = Q29tcG9uZW50c1xBZG1pblxQYXJ0aWNpcGFudHNcUGFydGljaXBhbnRMaXN0LnJhem9y
 build_metadata.AdditionalFiles.CssScope = 
 
-[D:/CollegeWorks/CET254 - Advanced Programming/CSharpClass/CEMS/CEMS.web/Components/Admin/Venues/VenueList.razor]
+[D:/CollegeWorks/CET254 - Advanced Programming/CEMS/CEMS.web/Components/Admin/Venues/VenueList.razor]
 build_metadata.AdditionalFiles.TargetPath = Q29tcG9uZW50c1xBZG1pblxWZW51ZXNcVmVudWVMaXN0LnJhem9y
 build_metadata.AdditionalFiles.CssScope = 
 
-[D:/CollegeWorks/CET254 - Advanced Programming/CSharpClass/CEMS/CEMS.web/Components/App.razor]
+[D:/CollegeWorks/CET254 - Advanced Programming/CEMS/CEMS.web/Components/App.razor]
 build_metadata.AdditionalFiles.TargetPath = Q29tcG9uZW50c1xBcHAucmF6b3I=
 build_metadata.AdditionalFiles.CssScope = 
 
-[D:/CollegeWorks/CET254 - Advanced Programming/CSharpClass/CEMS/CEMS.web/Components/Events/EventDetails.razor]
+[D:/CollegeWorks/CET254 - Advanced Programming/CEMS/CEMS.web/Components/Events/EventDetails.razor]
 build_metadata.AdditionalFiles.TargetPath = Q29tcG9uZW50c1xFdmVudHNcRXZlbnREZXRhaWxzLnJhem9y
 build_metadata.AdditionalFiles.CssScope = 
 
-[D:/CollegeWorks/CET254 - Advanced Programming/CSharpClass/CEMS/CEMS.web/Components/Events/EventFilter.razor]
+[D:/CollegeWorks/CET254 - Advanced Programming/CEMS/CEMS.web/Components/Events/EventFilter.razor]
 build_metadata.AdditionalFiles.TargetPath = Q29tcG9uZW50c1xFdmVudHNcRXZlbnRGaWx0ZXIucmF6b3I=
 build_metadata.AdditionalFiles.CssScope = 
 
-[D:/CollegeWorks/CET254 - Advanced Programming/CSharpClass/CEMS/CEMS.web/Components/Events/EventList.razor]
+[D:/CollegeWorks/CET254 - Advanced Programming/CEMS/CEMS.web/Components/Events/EventList.razor]
 build_metadata.AdditionalFiles.TargetPath = Q29tcG9uZW50c1xFdmVudHNcRXZlbnRMaXN0LnJhem9y
 build_metadata.AdditionalFiles.CssScope = 
 
-[D:/CollegeWorks/CET254 - Advanced Programming/CSharpClass/CEMS/CEMS.web/Components/Events/EventRegisterButton.razor]
+[D:/CollegeWorks/CET254 - Advanced Programming/CEMS/CEMS.web/Components/Events/EventRegisterButton.razor]
 build_metadata.AdditionalFiles.TargetPath = Q29tcG9uZW50c1xFdmVudHNcRXZlbnRSZWdpc3RlckJ1dHRvbi5yYXpvcg==
 build_metadata.AdditionalFiles.CssScope = 
 
-[D:/CollegeWorks/CET254 - Advanced Programming/CSharpClass/CEMS/CEMS.web/Components/Layout/AdminNavMenu.razor]
+[D:/CollegeWorks/CET254 - Advanced Programming/CEMS/CEMS.web/Components/Layout/AdminNavMenu.razor]
 build_metadata.AdditionalFiles.TargetPath = Q29tcG9uZW50c1xMYXlvdXRcQWRtaW5OYXZNZW51LnJhem9y
 build_metadata.AdditionalFiles.CssScope = 
 
-[D:/CollegeWorks/CET254 - Advanced Programming/CSharpClass/CEMS/CEMS.web/Components/Layout/UserNavMenu.razor]
+[D:/CollegeWorks/CET254 - Advanced Programming/CEMS/CEMS.web/Components/Layout/UserNavMenu.razor]
 build_metadata.AdditionalFiles.TargetPath = Q29tcG9uZW50c1xMYXlvdXRcVXNlck5hdk1lbnUucmF6b3I=
 build_metadata.AdditionalFiles.CssScope = 
 
-[D:/CollegeWorks/CET254 - Advanced Programming/CSharpClass/CEMS/CEMS.web/Components/Notifications/NotificationsPanel.razor]
+[D:/CollegeWorks/CET254 - Advanced Programming/CEMS/CEMS.web/Components/Notifications/NotificationsPanel.razor]
 build_metadata.AdditionalFiles.TargetPath = Q29tcG9uZW50c1xOb3RpZmljYXRpb25zXE5vdGlmaWNhdGlvbnNQYW5lbC5yYXpvcg==
 build_metadata.AdditionalFiles.CssScope = 
 
-[D:/CollegeWorks/CET254 - Advanced Programming/CSharpClass/CEMS/CEMS.web/Components/Pages/Admin/Activities/Index.razor]
+[D:/CollegeWorks/CET254 - Advanced Programming/CEMS/CEMS.web/Components/Pages/Admin/Activities/Index.razor]
 build_metadata.AdditionalFiles.TargetPath = Q29tcG9uZW50c1xQYWdlc1xBZG1pblxBY3Rpdml0aWVzXEluZGV4LnJhem9y
 build_metadata.AdditionalFiles.CssScope = 
 
-[D:/CollegeWorks/CET254 - Advanced Programming/CSharpClass/CEMS/CEMS.web/Components/Pages/Admin/Events/Create.razor]
+[D:/CollegeWorks/CET254 - Advanced Programming/CEMS/CEMS.web/Components/Pages/Admin/Dashboard.razor]
+build_metadata.AdditionalFiles.TargetPath = Q29tcG9uZW50c1xQYWdlc1xBZG1pblxEYXNoYm9hcmQucmF6b3I=
+build_metadata.AdditionalFiles.CssScope = 
+
+[D:/CollegeWorks/CET254 - Advanced Programming/CEMS/CEMS.web/Components/Pages/Admin/Events/Create.razor]
 build_metadata.AdditionalFiles.TargetPath = Q29tcG9uZW50c1xQYWdlc1xBZG1pblxFdmVudHNcQ3JlYXRlLnJhem9y
 build_metadata.AdditionalFiles.CssScope = 
 
-[D:/CollegeWorks/CET254 - Advanced Programming/CSharpClass/CEMS/CEMS.web/Components/Pages/Admin/Events/Edit.razor]
+[D:/CollegeWorks/CET254 - Advanced Programming/CEMS/CEMS.web/Components/Pages/Admin/Events/Detail.razor]
+build_metadata.AdditionalFiles.TargetPath = Q29tcG9uZW50c1xQYWdlc1xBZG1pblxFdmVudHNcRGV0YWlsLnJhem9y
+build_metadata.AdditionalFiles.CssScope = 
+
+[D:/CollegeWorks/CET254 - Advanced Programming/CEMS/CEMS.web/Components/Pages/Admin/Events/Edit.razor]
 build_metadata.AdditionalFiles.TargetPath = Q29tcG9uZW50c1xQYWdlc1xBZG1pblxFdmVudHNcRWRpdC5yYXpvcg==
 build_metadata.AdditionalFiles.CssScope = 
 
-[D:/CollegeWorks/CET254 - Advanced Programming/CSharpClass/CEMS/CEMS.web/Components/Pages/Admin/Events/Index.razor]
+[D:/CollegeWorks/CET254 - Advanced Programming/CEMS/CEMS.web/Components/Pages/Admin/Events/Index.razor]
 build_metadata.AdditionalFiles.TargetPath = Q29tcG9uZW50c1xQYWdlc1xBZG1pblxFdmVudHNcSW5kZXgucmF6b3I=
 build_metadata.AdditionalFiles.CssScope = 
 
-[D:/CollegeWorks/CET254 - Advanced Programming/CSharpClass/CEMS/CEMS.web/Components/Pages/Admin/Participants/Index.razor]
+[D:/CollegeWorks/CET254 - Advanced Programming/CEMS/CEMS.web/Components/Pages/Admin/Participants/Index.razor]
 build_metadata.AdditionalFiles.TargetPath = Q29tcG9uZW50c1xQYWdlc1xBZG1pblxQYXJ0aWNpcGFudHNcSW5kZXgucmF6b3I=
 build_metadata.AdditionalFiles.CssScope = 
 
-[D:/CollegeWorks/CET254 - Advanced Programming/CSharpClass/CEMS/CEMS.web/Components/Pages/Admin/Venues/Index.razor]
+[D:/CollegeWorks/CET254 - Advanced Programming/CEMS/CEMS.web/Components/Pages/Admin/Venues/Index.razor]
 build_metadata.AdditionalFiles.TargetPath = Q29tcG9uZW50c1xQYWdlc1xBZG1pblxWZW51ZXNcSW5kZXgucmF6b3I=
 build_metadata.AdditionalFiles.CssScope = 
 
-[D:/CollegeWorks/CET254 - Advanced Programming/CSharpClass/CEMS/CEMS.web/Components/Pages/Error.razor]
+[D:/CollegeWorks/CET254 - Advanced Programming/CEMS/CEMS.web/Components/Pages/Error.razor]
 build_metadata.AdditionalFiles.TargetPath = Q29tcG9uZW50c1xQYWdlc1xFcnJvci5yYXpvcg==
 build_metadata.AdditionalFiles.CssScope = 
 
-[D:/CollegeWorks/CET254 - Advanced Programming/CSharpClass/CEMS/CEMS.web/Components/Pages/Events/Details.razor]
+[D:/CollegeWorks/CET254 - Advanced Programming/CEMS/CEMS.web/Components/Pages/Events/Details.razor]
 build_metadata.AdditionalFiles.TargetPath = Q29tcG9uZW50c1xQYWdlc1xFdmVudHNcRGV0YWlscy5yYXpvcg==
 build_metadata.AdditionalFiles.CssScope = 
 
-[D:/CollegeWorks/CET254 - Advanced Programming/CSharpClass/CEMS/CEMS.web/Components/Pages/Events/Index.razor]
+[D:/CollegeWorks/CET254 - Advanced Programming/CEMS/CEMS.web/Components/Pages/Events/Index.razor]
 build_metadata.AdditionalFiles.TargetPath = Q29tcG9uZW50c1xQYWdlc1xFdmVudHNcSW5kZXgucmF6b3I=
 build_metadata.AdditionalFiles.CssScope = 
 
-[D:/CollegeWorks/CET254 - Advanced Programming/CSharpClass/CEMS/CEMS.web/Components/Pages/Home.razor]
+[D:/CollegeWorks/CET254 - Advanced Programming/CEMS/CEMS.web/Components/Pages/Home.razor]
 build_metadata.AdditionalFiles.TargetPath = Q29tcG9uZW50c1xQYWdlc1xIb21lLnJhem9y
 build_metadata.AdditionalFiles.CssScope = 
 
-[D:/CollegeWorks/CET254 - Advanced Programming/CSharpClass/CEMS/CEMS.web/Components/Pages/NotFound.razor]
+[D:/CollegeWorks/CET254 - Advanced Programming/CEMS/CEMS.web/Components/Pages/NotFound.razor]
 build_metadata.AdditionalFiles.TargetPath = Q29tcG9uZW50c1xQYWdlc1xOb3RGb3VuZC5yYXpvcg==
 build_metadata.AdditionalFiles.CssScope = 
 
-[D:/CollegeWorks/CET254 - Advanced Programming/CSharpClass/CEMS/CEMS.web/Components/Pages/Notifications/Index.razor]
+[D:/CollegeWorks/CET254 - Advanced Programming/CEMS/CEMS.web/Components/Pages/Notifications/Index.razor]
 build_metadata.AdditionalFiles.TargetPath = Q29tcG9uZW50c1xQYWdlc1xOb3RpZmljYXRpb25zXEluZGV4LnJhem9y
 build_metadata.AdditionalFiles.CssScope = 
 
-[D:/CollegeWorks/CET254 - Advanced Programming/CSharpClass/CEMS/CEMS.web/Components/Pages/Registrations/MyRegistrations.razor]
+[D:/CollegeWorks/CET254 - Advanced Programming/CEMS/CEMS.web/Components/Pages/Registrations/MyRegistrations.razor]
 build_metadata.AdditionalFiles.TargetPath = Q29tcG9uZW50c1xQYWdlc1xSZWdpc3RyYXRpb25zXE15UmVnaXN0cmF0aW9ucy5yYXpvcg==
 build_metadata.AdditionalFiles.CssScope = 
 
-[D:/CollegeWorks/CET254 - Advanced Programming/CSharpClass/CEMS/CEMS.web/Components/Registrations/MyRegistrations.razor]
+[D:/CollegeWorks/CET254 - Advanced Programming/CEMS/CEMS.web/Components/Registrations/MyRegistrations.razor]
 build_metadata.AdditionalFiles.TargetPath = Q29tcG9uZW50c1xSZWdpc3RyYXRpb25zXE15UmVnaXN0cmF0aW9ucy5yYXpvcg==
 build_metadata.AdditionalFiles.CssScope = 
 
-[D:/CollegeWorks/CET254 - Advanced Programming/CSharpClass/CEMS/CEMS.web/Components/Routes.razor]
+[D:/CollegeWorks/CET254 - Advanced Programming/CEMS/CEMS.web/Components/Routes.razor]
 build_metadata.AdditionalFiles.TargetPath = Q29tcG9uZW50c1xSb3V0ZXMucmF6b3I=
 build_metadata.AdditionalFiles.CssScope = 
 
-[D:/CollegeWorks/CET254 - Advanced Programming/CSharpClass/CEMS/CEMS.web/Components/Shared/ConfirmDialog.razor]
+[D:/CollegeWorks/CET254 - Advanced Programming/CEMS/CEMS.web/Components/Shared/ConfirmDialog.razor]
 build_metadata.AdditionalFiles.TargetPath = Q29tcG9uZW50c1xTaGFyZWRcQ29uZmlybURpYWxvZy5yYXpvcg==
 build_metadata.AdditionalFiles.CssScope = 
 
-[D:/CollegeWorks/CET254 - Advanced Programming/CSharpClass/CEMS/CEMS.web/Components/Shared/ErrorAlert.razor]
+[D:/CollegeWorks/CET254 - Advanced Programming/CEMS/CEMS.web/Components/Shared/ErrorAlert.razor]
 build_metadata.AdditionalFiles.TargetPath = Q29tcG9uZW50c1xTaGFyZWRcRXJyb3JBbGVydC5yYXpvcg==
 build_metadata.AdditionalFiles.CssScope = 
 
-[D:/CollegeWorks/CET254 - Advanced Programming/CSharpClass/CEMS/CEMS.web/Components/_Imports.razor]
+[D:/CollegeWorks/CET254 - Advanced Programming/CEMS/CEMS.web/Components/_Imports.razor]
 build_metadata.AdditionalFiles.TargetPath = Q29tcG9uZW50c1xfSW1wb3J0cy5yYXpvcg==
 build_metadata.AdditionalFiles.CssScope = 
 
-[D:/CollegeWorks/CET254 - Advanced Programming/CSharpClass/CEMS/CEMS.web/Components/Layout/MainLayout.razor]
+[D:/CollegeWorks/CET254 - Advanced Programming/CEMS/CEMS.web/Views/Account/AccessDenied.razor]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3NcQWNjb3VudFxBY2Nlc3NEZW5pZWQucmF6b3I=
+build_metadata.AdditionalFiles.CssScope = 
+
+[D:/CollegeWorks/CET254 - Advanced Programming/CEMS/CEMS.web/Components/Layout/MainLayout.razor]
 build_metadata.AdditionalFiles.TargetPath = Q29tcG9uZW50c1xMYXlvdXRcTWFpbkxheW91dC5yYXpvcg==
 build_metadata.AdditionalFiles.CssScope = b-w5urtc27cx
 
-[D:/CollegeWorks/CET254 - Advanced Programming/CSharpClass/CEMS/CEMS.web/Components/Layout/ReconnectModal.razor]
+[D:/CollegeWorks/CET254 - Advanced Programming/CEMS/CEMS.web/Components/Layout/ReconnectModal.razor]
 build_metadata.AdditionalFiles.TargetPath = Q29tcG9uZW50c1xMYXlvdXRcUmVjb25uZWN0TW9kYWwucmF6b3I=
 build_metadata.AdditionalFiles.CssScope = b-52pxx14lrn
 
-[D:/CollegeWorks/CET254 - Advanced Programming/CSharpClass/CEMS/CEMS.web/Views/Account/Login.cshtml]
+[D:/CollegeWorks/CET254 - Advanced Programming/CEMS/CEMS.web/Views/Account/Login.cshtml]
 build_metadata.AdditionalFiles.TargetPath = Vmlld3NcQWNjb3VudFxMb2dpbi5jc2h0bWw=
 build_metadata.AdditionalFiles.CssScope = 
 
-[D:/CollegeWorks/CET254 - Advanced Programming/CSharpClass/CEMS/CEMS.web/Views/Account/Register.cshtml]
+[D:/CollegeWorks/CET254 - Advanced Programming/CEMS/CEMS.web/Views/Account/Register.cshtml]
 build_metadata.AdditionalFiles.TargetPath = Vmlld3NcQWNjb3VudFxSZWdpc3Rlci5jc2h0bWw=
 build_metadata.AdditionalFiles.CssScope = 
 
-[D:/CollegeWorks/CET254 - Advanced Programming/CSharpClass/CEMS/CEMS.web/Views/Shared/_Layout.cshtml]
+[D:/CollegeWorks/CET254 - Advanced Programming/CEMS/CEMS.web/Views/Shared/_Layout.cshtml]
 build_metadata.AdditionalFiles.TargetPath = Vmlld3NcU2hhcmVkXF9MYXlvdXQuY3NodG1s
 build_metadata.AdditionalFiles.CssScope = 
 
-[D:/CollegeWorks/CET254 - Advanced Programming/CSharpClass/CEMS/CEMS.web/Views/_ViewImports.cshtml]
+[D:/CollegeWorks/CET254 - Advanced Programming/CEMS/CEMS.web/Views/_ViewImports.cshtml]
 build_metadata.AdditionalFiles.TargetPath = Vmlld3NcX1ZpZXdJbXBvcnRzLmNzaHRtbA==
 build_metadata.AdditionalFiles.CssScope = 
 
-[D:/CollegeWorks/CET254 - Advanced Programming/CSharpClass/CEMS/CEMS.web/Views/_ViewStart.cshtml]
+[D:/CollegeWorks/CET254 - Advanced Programming/CEMS/CEMS.web/Views/_ViewStart.cshtml]
 build_metadata.AdditionalFiles.TargetPath = Vmlld3NcX1ZpZXdTdGFydC5jc2h0bWw=
 build_metadata.AdditionalFiles.CssScope = 

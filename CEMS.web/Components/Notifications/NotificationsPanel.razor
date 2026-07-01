@@ -7,9 +7,18 @@
 @inject AuthenticationStateProvider AuthenticationStateProvider
 @rendermode InteractiveServer
 
-<h2 class="section-heading">Notifications</h2>
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h2 class="section-heading mb-0">Notifications</h2>
+    <button class="btn btn-sm btn-outline-secondary" @onclick="Refresh">
+        ↻ Refresh
+    </button>
+</div>
 
-@if (_notifications.Count == 0)
+@if (_participantId == null)
+{
+    <div class="empty-state">Log in to see your notifications.</div>
+}
+else if (_notifications.Count == 0)
 {
     <div class="empty-state">You don't have any notifications yet. We'll let you know here if your status changes on a waitlist.</div>
 }
@@ -18,7 +27,7 @@ else
     @foreach (var n in _notifications)
     {
         <div class="notification-card @(n.IsRead ? "" : "notification-card--unread")">
-            <div>
+            <div class="flex-grow-1">
                 <div>@n.Message</div>
                 <div class="notification-card__time">@FormatTime(n.CreatedAt)</div>
             </div>
@@ -27,6 +36,14 @@ else
                 <button class="btn btn-sm btn-outline-secondary" @onclick="() => MarkRead(n.Id)">Mark as read</button>
             }
         </div>
+    }
+
+    var unreadCount = _notifications.Count(n => !n.IsRead);
+    @if (unreadCount > 0)
+    {
+        <button class="btn btn-sm btn-outline-primary mt-3" @onclick="MarkAllRead">
+            Mark all as read (@unreadCount)
+        </button>
     }
 }
 
@@ -59,10 +76,27 @@ else
         }
     }
 
+    private void Refresh()
+    {
+        Load();
+    }
+
     private void MarkRead(int notificationId)
     {
         NotificationStore.MarkRead(notificationId);
         Load();
+    }
+
+    private void MarkAllRead()
+    {
+        if (_participantId.HasValue)
+        {
+            var unread = NotificationStore.GetForParticipant(_participantId.Value)
+                .Where(n => !n.IsRead);
+            foreach (var n in unread)
+                NotificationStore.MarkRead(n.Id);
+            Load();
+        }
     }
 
     private string FormatTime(DateTime utc)

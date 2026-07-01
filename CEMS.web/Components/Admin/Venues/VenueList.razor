@@ -1,69 +1,37 @@
 ﻿@namespace CEMS.web.Components.Admin.Venues
 @using CEMS.Web.Models.Domain
+@using CEMS.Web.Models.ViewModels
 @using CEMS.Web.Data.Repositories.Interfaces
+@using CEMS.Web.Mappers
 @using CEMS.web.Components.Shared
 @inject IVenueRepository VenueRepository
 @rendermode InteractiveServer
 
 <div class="admin-toolbar">
     <h4>Venues <span class="count-pill">@(_venues?.Count ?? 0)</span></h4>
-    <button class="btn btn-primary" @onclick="ShowAddForm">+ Add Venue</button>
+    <button class="btn btn-primary btn-sm" @onclick="ShowCreateForm">+ Add Venue</button>
 </div>
 
 <ErrorAlert Message="@_errorMessage" OnDismiss="@(() => _errorMessage = null)" />
 
-@if (_venues is null)
+@if (!string.IsNullOrEmpty(_successMessage))
 {
-    <p class="text-muted"><em>Loading...</em></p>
-}
-else if (!_venues.Any())
-{
-    <div class="empty-state">No venues yet. Add your first one above.</div>
-}
-else
-{
-    <div class="data-card">
-        <table class="table mb-0">
-            <thead>
-                <tr>
-                    <th>Name</th>
-                    <th>Address</th>
-                    <th>Capacity</th>
-                    <th style="width:110px;"></th>
-                </tr>
-            </thead>
-            <tbody>
-                @foreach (var venue in _venues)
-                {
-                    <tr>
-                        <td><strong>@venue.Name</strong></td>
-                        <td>@venue.Address</td>
-                        <td>@venue.Capacity</td>
-                        <td>
-                            <button class="icon-btn me-1" title="Edit" @onclick="() => ShowEditForm(venue)">
-                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9" /><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4Z" /></svg>
-                            </button>
-                            <button class="icon-btn icon-btn--danger" title="Delete" @onclick="() => AskDelete(venue)">
-                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18" /><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" /><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" /></svg>
-                            </button>
-                        </td>
-                    </tr>
-                }
-            </tbody>
-        </table>
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
+        @_successMessage
+        <button type="button" class="btn-close" @onclick="() => _successMessage = null"></button>
     </div>
 }
 
+@* ── Create / Edit Form ──────────────────────────────────────────────── *@
 @if (_showForm)
 {
-    <div class="inline-form-card">
-        <h5 class="mb-3">@(_editingVenue is null ? "Add Venue" : "Edit Venue")</h5>
+    <div class="card p-3 mb-4">
+        <h6>@(_editingVenue is null ? "Create Venue" : "Edit Venue")</h6>
         <EditForm Model="_formModel" OnValidSubmit="SaveVenue">
             <DataAnnotationsValidator />
-            <ValidationSummary class="text-danger" />
 
             <div class="mb-3">
-                <label class="form-label">Name</label>
+                <label class="form-label">Venue Name</label>
                 <InputText @bind-Value="_formModel.Name" class="form-control" />
                 <ValidationMessage For="@(() => _formModel.Name)" />
             </div>
@@ -86,8 +54,51 @@ else
     </div>
 }
 
+@* ── Venue Table ─────────────────────────────────────────────────────── *@
+@if (_venues is null)
+{
+    <p class="text-muted"><em>Loading...</em></p>
+}
+else if (!_venues.Any())
+{
+    <div class="empty-state">No venues have been added yet. Click "+ Add Venue" to create one.</div>
+}
+else
+{
+    <div class="data-card">
+        <table class="table mb-0">
+            <thead>
+                <tr>
+                    <th>Name</th>
+                    <th>Address</th>
+                    <th>Capacity</th>
+                    <th style="width:120px;"></th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var venue in _venues)
+                {
+                    <tr>
+                        <td><strong>@venue.Name</strong></td>
+                        <td>@venue.Address</td>
+                        <td>@venue.Capacity</td>
+                        <td>
+                            <button class="icon-btn me-1" title="Edit" @onclick="() => ShowEditForm(venue)">
+                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" /><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" /></svg>
+                            </button>
+                            <button class="icon-btn icon-btn--danger" title="Delete" @onclick="() => AskDelete(venue)">
+                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18" /><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" /><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" /></svg>
+                            </button>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+
 <ConfirmDialog Visible="_showConfirm"
-               Message="@($"Delete venue '{_venueToDelete?.Name}'?")"
+               Message="@($"Delete venue '{_venueToDelete?.Name}'? This cannot be undone.")"
                OnConfirm="DeleteConfirmed"
                OnCancel="@(() => _showConfirm = false)" />
 
@@ -96,9 +107,10 @@ else
     private bool _showForm;
     private bool _showConfirm;
     private string? _errorMessage;
+    private string? _successMessage;
     private Venue? _editingVenue;
     private Venue? _venueToDelete;
-    private VenueFormModel _formModel = new();
+    private VenueViewModel _formModel = new();
 
     protected override async Task OnInitializedAsync()
     {
@@ -110,23 +122,26 @@ else
         _venues = await VenueRepository.GetAllAsync();
     }
 
-    private void ShowAddForm()
+    private void ShowCreateForm()
     {
         _editingVenue = null;
-        _formModel = new VenueFormModel();
+        _formModel = new VenueViewModel();
         _showForm = true;
+        _errorMessage = null;
     }
 
     private void ShowEditForm(Venue venue)
     {
         _editingVenue = venue;
-        _formModel = new VenueFormModel
-        {
-            Name = venue.Name,
-            Address = venue.Address,
-            Capacity = venue.Capacity
-        };
+        _formModel = VenueMapper.ToViewModel(venue);
         _showForm = true;
+        _errorMessage = null;
+    }
+
+    private void CancelForm()
+    {
+        _showForm = false;
+        _editingVenue = null;
     }
 
     private async Task SaveVenue()
@@ -135,16 +150,21 @@ else
         {
             if (_editingVenue is null)
             {
-                var newVenue = new Venue(_formModel.Name, _formModel.Address, _formModel.Capacity);
+                // Create
+                var newVenue = VenueMapper.ToDomain(_formModel);
                 await VenueRepository.AddAsync(newVenue);
+                _successMessage = $"Venue '{_formModel.Name}' created.";
             }
             else
             {
-                _editingVenue.UpdateDetails(_formModel.Name, _formModel.Address, _formModel.Capacity);
+                // Edit
+                VenueMapper.ApplyToExisting(_formModel, _editingVenue);
                 await VenueRepository.UpdateAsync(_editingVenue);
+                _successMessage = $"Venue '{_formModel.Name}' updated.";
             }
 
             _showForm = false;
+            _editingVenue = null;
             await LoadVenues();
         }
         catch (Exception ex)
@@ -168,6 +188,7 @@ else
 
             _showConfirm = false;
             _venueToDelete = null;
+            _successMessage = "Venue deleted.";
             await LoadVenues();
         }
         catch (Exception ex)
@@ -175,25 +196,5 @@ else
             _showConfirm = false;
             _errorMessage = $"Error deleting venue: {ex.Message}";
         }
-    }
-
-    private void CancelForm()
-    {
-        _showForm = false;
-        _editingVenue = null;
-    }
-
-    private class VenueFormModel
-    {
-        [System.ComponentModel.DataAnnotations.Required]
-        [System.ComponentModel.DataAnnotations.StringLength(200)]
-        public string Name { get; set; } = string.Empty;
-
-        [System.ComponentModel.DataAnnotations.Required]
-        [System.ComponentModel.DataAnnotations.StringLength(300)]
-        public string Address { get; set; } = string.Empty;
-
-        [System.ComponentModel.DataAnnotations.Range(1, 100000)]
-        public int Capacity { get; set; }
     }
 }

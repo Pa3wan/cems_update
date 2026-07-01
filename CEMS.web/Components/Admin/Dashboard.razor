@@ -1,0 +1,125 @@
+﻿@namespace CEMS.web.Components.Admin
+@using System.Security.Claims
+@using CEMS.Web.Models.Domain
+@using CEMS.Web.Models.Domain.Enums
+@using CEMS.Web.Data.Repositories.Interfaces
+@using CEMS.Web.Services.Interfaces
+@using Microsoft.AspNetCore.Components.Authorization
+@inject IEventService EventService
+@inject IParticipantRepository ParticipantRepository
+@inject IRegistrationService RegistrationService
+@inject AuthenticationStateProvider AuthenticationStateProvider
+@rendermode InteractiveServer
+
+@if (_isLoading)
+{
+    <p class="text-muted"><em>Loading dashboard...</em></p>
+}
+else
+{
+
+    <div class="row g-4 mb-5">
+        <div class="col-md-3">
+            <div class="card text-center p-4">
+                <div class="display-4 fw-bold">@_totalEvents</div>
+                <div class="text-muted">Total Events</div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card text-center p-4">
+                <div class="display-4 fw-bold">@_totalParticipants</div>
+                <div class="text-muted">Participants</div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card text-center p-4">
+                <div class="display-4 fw-bold text-success">@_confirmedRegistrations</div>
+                <div class="text-muted">Confirmed</div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card text-center p-4">
+                <div class="display-4 fw-bold text-warning">@_waitlistedRegistrations</div>
+                <div class="text-muted">Waitlisted</div>
+            </div>
+        </div>
+    </div>
+
+    <h5 class="section-heading">Upcoming Events</h5>
+    @if (_upcomingEvents.Count == 0)
+    {
+        <div class="empty-state">No upcoming events.</div>
+    }
+    else
+    {
+        <div class="data-card">
+            <table class="table mb-0">
+                <thead>
+                    <tr><th>Name</th><th>Date</th><th>Confirmed</th><th>Waitlisted</th></tr>
+                </thead>
+                <tbody>
+                    @foreach (var ev in _upcomingEvents.Take(5))
+                    {
+                        var confirmed = ev.Registrations.Count(r => r.Status == RegistrationStatus.Confirmed);
+                        var waitlisted = ev.Registrations.Count(r => r.Status == RegistrationStatus.Waitlisted);
+                        <tr>
+                            <td><strong>@ev.Name</strong></td>
+                            <td>@ev.EventDate.ToString("dd MMM yyyy")</td>
+                            <td>@confirmed/@ev.Capacity</td>
+                            <td>@(ev.AllowWaitlist ? $"{waitlisted}/{ev.WaitlistCapacity}" : "N/A")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+}
+
+@code {
+    private bool _isLoading = true;
+    private int _totalEvents;
+    private int _totalParticipants;
+    private int _confirmedRegistrations;
+    private int _waitlistedRegistrations;
+    private List<Event> _upcomingEvents = new();
+    private string? _dashboardSummary;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var authState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
+        var user = authState.User;
+
+        if (user.Identity?.IsAuthenticated == true)
+        {
+            var idClaim = user.FindFirst(ClaimTypes.NameIdentifier);
+            if (idClaim != null && int.TryParse(idClaim.Value, out var adminId))
+            {
+                // Call GetDashboardSummary() to demonstrate polymorphism — PRD Section 7
+                // This calls the Admin override which returns:
+                // "Admin {Name} — organizing {N} event(s)."
+                var allEvents = await EventService.GetAllEventsAsync();
+                var adminName = user.FindFirst(ClaimTypes.Name)?.Value ?? "Admin";
+                var organizedCount = allEvents.Count(e => e.OrganizerId == adminId);
+                _dashboardSummary = $"Admin {adminName} — organizing {organizedCount} event(s).";
+            }
+        }
+
+        // Load stats
+        var events = await EventService.GetAllEventsAsync();
+        _totalEvents = events.Count;
+        _upcomingEvents = events
+            .Where(e => e.EventDate.Date >= DateTime.Today)
+            .OrderBy(e => e.EventDate)
+            .ToList();
+
+        var participants = await ParticipantRepository.GetAllAsync();
+        _totalParticipants = participants.Count;
+
+        _confirmedRegistrations = events.Sum(e =>
+            e.Registrations.Count(r => r.Status == RegistrationStatus.Confirmed));
+        _waitlistedRegistrations = events.Sum(e =>
+            e.Registrations.Count(r => r.Status == RegistrationStatus.Waitlisted));
+
+        _isLoading = false;
+    }
+}

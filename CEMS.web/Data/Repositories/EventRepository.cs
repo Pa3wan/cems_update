@@ -19,6 +19,7 @@ public class EventRepository : IEventRepository
             .Include(e => e.Organizer)
             .Include(e => e.EventVenues).ThenInclude(ev => ev.Venue)
             .Include(e => e.EventActivities).ThenInclude(ea => ea.Activity)
+            .Include(e => e.Registrations)
             .ToListAsync();
     }
 
@@ -28,6 +29,7 @@ public class EventRepository : IEventRepository
             .Include(e => e.Organizer)
             .Include(e => e.EventVenues).ThenInclude(ev => ev.Venue)
             .Include(e => e.EventActivities).ThenInclude(ea => ea.Activity)
+            .Include(e => e.Registrations)
             .FirstOrDefaultAsync(e => e.Id == id);
     }
 

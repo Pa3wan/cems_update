@@ -1,19 +1,18 @@
-﻿using CEMS.Web.Data.Repositories.Interfaces;
+﻿using CEMS.Web.Data;
+using CEMS.Web.Data.Repositories.Interfaces;
 using CEMS.Web.Models.Domain.Enums;
 using CEMS.Web.Models.ViewModels;
 using CEMS.Web.Services.Factories;
-using CEMS.Web.Data;
-using CEMS.Web.Services.Interfaces;
 using Microsoft.AspNetCore.Authentication;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 using System.Security.Claims;
 
 namespace CEMS.Web.Controllers;
 
 [Route("[controller]/[action]")]
-    public class AccountController : Controller
+public class AccountController : Controller
 {
     private readonly IParticipantRepository _participantRepository;
     private readonly IUserFactory _userFactory;
@@ -44,7 +43,6 @@ namespace CEMS.Web.Controllers;
         if (!ModelState.IsValid)
             return View(model);
 
-        // Look up by email across both Admin and Participant
         var user = await _context.Users.FirstOrDefaultAsync(u => u.Email.ToLower() == model.Email.ToLower());
 
         if (user is null || !BCrypt.Net.BCrypt.Verify(model.Password, user.PasswordHash))
@@ -70,7 +68,7 @@ namespace CEMS.Web.Controllers;
             return Redirect(returnUrl);
 
         return user.Role == UserRole.Admin
-            ? Redirect("/admin/events")
+            ? Redirect("/admin")
             : Redirect("/events");
     }
 
@@ -89,7 +87,6 @@ namespace CEMS.Web.Controllers;
         if (!ModelState.IsValid)
             return View(model);
 
-        // Check email not already taken
         var existing = await _participantRepository.GetByEmailAsync(model.Email);
         if (existing is not null)
         {
@@ -117,5 +114,12 @@ namespace CEMS.Web.Controllers;
     {
         await HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
         return Redirect("/");
+    }
+
+    // GET /Account/AccessDenied
+    [HttpGet]
+    public IActionResult AccessDenied()
+    {
+        return View();
     }
 }

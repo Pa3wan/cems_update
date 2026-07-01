@@ -1,17 +1,17 @@
 {
   "format": 1,
   "restore": {
-    "D:\\CollegeWorks\\CET254 - Advanced Programming\\CSharpClass\\CEMS\\CEMS.web\\CEMS.web.csproj": {}
+    "D:\\CollegeWorks\\CET254 - Advanced Programming\\CEMS\\CEMS.web\\CEMS.web.csproj": {}
   },
   "projects": {
-    "D:\\CollegeWorks\\CET254 - Advanced Programming\\CSharpClass\\CEMS\\CEMS.web\\CEMS.web.csproj": {
+    "D:\\CollegeWorks\\CET254 - Advanced Programming\\CEMS\\CEMS.web\\CEMS.web.csproj": {
       "version": "1.0.0",
       "restore": {
-        "projectUniqueName": "D:\\CollegeWorks\\CET254 - Advanced Programming\\CSharpClass\\CEMS\\CEMS.web\\CEMS.web.csproj",
+        "projectUniqueName": "D:\\CollegeWorks\\CET254 - Advanced Programming\\CEMS\\CEMS.web\\CEMS.web.csproj",
         "projectName": "CEMS.web",
-        "projectPath": "D:\\CollegeWorks\\CET254 - Advanced Programming\\CSharpClass\\CEMS\\CEMS.web\\CEMS.web.csproj",
+        "projectPath": "D:\\CollegeWorks\\CET254 - Advanced Programming\\CEMS\\CEMS.web\\CEMS.web.csproj",
         "packagesPath": "C:\\Users\\DELL\\.nuget\\packages\\",
-        "outputPath": "D:\\CollegeWorks\\CET254 - Advanced Programming\\CSharpClass\\CEMS\\CEMS.web\\obj\\",
+        "outputPath": "D:\\CollegeWorks\\CET254 - Advanced Programming\\CEMS\\CEMS.web\\obj\\",
         "projectStyle": "PackageReference",
         "fallbackFolders": [
           "C:\\Program Files (x86)\\Microsoft Visual Studio\\Shared\\NuGetPackages"
