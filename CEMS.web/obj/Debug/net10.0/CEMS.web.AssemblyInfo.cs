@@ -13,7 +13,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("CEMS.web")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+6c816c69021d3c4764e65faf954d406698f549ed")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+171536946cef74acea5235cb7ac4b1b14ca7d444")]
 [assembly: System.Reflection.AssemblyProductAttribute("CEMS.web")]
 [assembly: System.Reflection.AssemblyTitleAttribute("CEMS.web")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]
